@@ -1,20 +1,18 @@
 package dev.rehm.lingua.agent;
 
-import java.util.concurrent.*;
-
 import dev.rehm.lingua.agent.context.AgentExecutionContext;
 import dev.rehm.lingua.agent.inspection.AgentExecutionResult;
 import dev.rehm.lingua.agent.inspection.AgentResponseIssue;
 import dev.rehm.lingua.agent.inspection.AgentTerminationReason;
 import dev.rehm.lingua.common.exception.classes.*;
 import dev.rehm.lingua.conversation.ConversationService;
-import dev.rehm.lingua.agent.message.MessageService;
+import dev.rehm.lingua.conversation.model.LlmMessage;
+import dev.rehm.lingua.conversation.model.LlmRequest;
+import dev.rehm.lingua.conversation.model.LlmResponse;
+import dev.rehm.lingua.conversation.model.interfaces.ClientResponse;
 import dev.rehm.lingua.llm.LlmProfileService;
 import dev.rehm.lingua.llm.LlmProfiles;
 import dev.rehm.lingua.chat.dto.ChatRequest;
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
-import dev.rehm.lingua.llm.ollama.dto.request.OllamaChatRequest;
-import dev.rehm.lingua.llm.ollama.dto.response.OllamaChatResponse;
 import dev.rehm.lingua.agent.message.MessageFactory;
 import dev.rehm.lingua.llm.ollama.RequestFactory;
 import dev.rehm.lingua.llm.ollama.OllamaService;
@@ -25,21 +23,24 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 
 @Service
 public class AgentService {
 
     private final ToolExecutorService executorService;
     private final OllamaService ollamaService;
-    private final MessageService messageService;
+
     private final RequestFactory requestFactory;
     private final ConversationService conversationService;
     private final LlmProfileService llmProfileService;
+    private final Logger logger = LoggerFactory.getLogger(AgentService.class);
 
 
-    public AgentService(MessageService messageService, ToolExecutorService executorService, OllamaService ollamaService, RequestFactory requestFactory, ConversationService conversationService, LlmProfileService llmProfileService) {
+    public AgentService(ToolExecutorService executorService, OllamaService ollamaService, RequestFactory requestFactory, ConversationService conversationService, LlmProfileService llmProfileService) {
 
-        this.messageService = messageService;
         this.executorService = executorService;
         this.ollamaService = ollamaService;
         this.requestFactory = requestFactory;
@@ -54,6 +55,7 @@ public class AgentService {
     ) {
 
         logLock("WAITING", request.conversationId());
+        logger.atDebug().log("Executing agent loop for conversation {}", request.conversationId());
 
         return conversationService.executeSerialized(
                 request.conversationId(),
@@ -65,6 +67,7 @@ public class AgentService {
 
                     } finally {
                         logLock("FINISHED", request.conversationId());
+                        logger.atDebug().log("Finished agent loop for conversation {}", request.conversationId());
                     }
                 }
         );
@@ -115,7 +118,7 @@ public class AgentService {
         logIterationBudget(context);
 
 
-        if ("length".equalsIgnoreCase(context.getResponse().doneReason())){
+        if ("length".equalsIgnoreCase(context.getResponse().doneReason())) {
 
             return createExecutionResult(AgentTerminationReason.FAILED, context);
         }
@@ -143,10 +146,12 @@ public class AgentService {
                 && (context.getResponse().message().content() == null
                 || context.getResponse().message().content().isBlank())) {
 
-            System.out.println("Empty final response. Retrying without tools.");
+            logger.info("Empty final response. Retrying without tools.");
 
-            context.setResponse(agentMessage(
-                    requestFactory.createBaseRequest(context.getMessagesForLlm(), context.getLlmProfiles().finalProfile())));
+            LlmRequest llmRequest =
+                    requestFactory.createBaseRequest(context.getMessagesForLlm(), context.getLlmProfiles().finalProfile());
+
+            context.setResponse(agentMessage(llmRequest));
 
             validateFinalResponse(context);
         }
@@ -154,24 +159,20 @@ public class AgentService {
     }
 
     private void executeAgentIteration(AgentExecutionContext context) {
-        OllamaChatRequest ollamaChatRequestWithTool = requestFactory.createRequestWithTool(context.getMessagesForLlm(), context.getLlmProfiles().agentProfile());
+        LlmRequest llmRequest =
+                requestFactory.createRequestWithTool(context.getMessagesForLlm(), context.getLlmProfiles().agentProfile());
 
         context.getAgentExecutionBudget().loopStep();
 
-        context.setResponse(agentMessage(ollamaChatRequestWithTool));
+        context.setResponse(agentMessage(llmRequest));
 
         retryEmptyFinalResponse(context);
 
-        context.addPendingMessage(context.getResponse().message());
+        context.addPendingMessage(LlmMessage.fromClientMessage(context.getResponse().message()));
         context.setHasToolCalling(hasToolCalling(context.getResponse()));
     }
 
-
-    private OllamaChatResponse agentMessage(OllamaChatRequest request) {
-
-        OllamaChatResponse response = ollamaService.messageSend(request);
-
-
+    private void clientResponseValidation(ClientResponse response){
         if (response == null) {
             throw new UnexpectedNullValueException(
                     "OllamaResponse",
@@ -217,7 +218,25 @@ public class AgentService {
                 response.message().toolCalls()
         );
 
-        return response;
+    }
+
+    private ClientResponse sendLlmRequest(LlmRequest request){
+
+        return  ollamaService.sendRequest(request);
+    }
+
+
+    private LlmResponse agentMessage(LlmRequest request) {
+
+
+        ClientResponse response = sendLlmRequest(request);
+
+        clientResponseValidation(response);
+
+        LlmResponse llmResponse = LlmResponse.fromClientResponse(response);
+
+
+        return llmResponse;
 
     }
 
@@ -228,18 +247,18 @@ public class AgentService {
                 ? "Agent iteration limit reached. "
                 : "Agent tool limit reached. ";
 
-        OllamaMessageDto errorMessage = MessageFactory.createSystemMessageDto(
+        LlmMessage errorMessage = MessageFactory.createSystemMessageDto(
                 message + "Report confirmed results and identify incomplete tasks."
         );
 
-        OllamaChatRequest ollamaChatRequest = requestFactory.createBaseRequest(context.getMessagesForLlm(), context.getLlmProfiles().finalProfile());
+        LlmRequest llmRequest = requestFactory.createBaseRequest(context.getMessagesForLlm(), context.getLlmProfiles().finalProfile());
 
-        ollamaChatRequest.messages().add(errorMessage);
+        llmRequest.messages().add(LlmMessage.fromClientMessage(errorMessage));
 
-        context.setResponse(agentMessage(ollamaChatRequest));
+        context.setResponse(agentMessage(llmRequest));
 
 
-        context.addPendingMessage(context.getResponse().message());
+        context.addPendingMessage(LlmMessage.fromClientMessage(context.getResponse().message()));
 
         validateFinalResponse(context);
 
@@ -247,7 +266,6 @@ public class AgentService {
 
         conversationService.soutMessageList(conversationService.getMessageList(context.getUuid()));
         logIterationBudget(context);
-        System.out.println("-------end-----------");
 
 
         return createExecutionResult(reason, context);
@@ -255,7 +273,7 @@ public class AgentService {
 
     private void validateFinalResponse(AgentExecutionContext context) {
 
-        OllamaChatResponse response = context.getResponse();
+        LlmResponse response = context.getResponse();
 
         if (hasToolCalling(response)) {
             throw new AgentUnexpectedFinalToolCallsException(
@@ -323,7 +341,7 @@ public class AgentService {
     }
 
 
-    private @NotNull boolean hasToolCalling(OllamaChatResponse response) {
+    private @NotNull boolean hasToolCalling(LlmResponse response) {
         if (response.message().toolCalls() == null) {
             return false;
         }
@@ -341,9 +359,7 @@ public class AgentService {
     }
 
     private void logIterationBudget(AgentExecutionContext context) {
-        System.out.println("------------------");
         context.getAgentExecutionBudget().printLoopLimits();
-        System.out.println("------------------");
 
     }
 

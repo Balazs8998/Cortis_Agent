@@ -14,13 +14,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/ollama")
-public class OllamaController {
+public class ChatController {
 
     private final AgentService agentService;
     private final ConversationService conversationService;
 
 
-    public OllamaController(AgentService agentService, ConversationService conversationService) {
+    public ChatController(AgentService agentService, ConversationService conversationService) {
         this.agentService = agentService;
         this.conversationService = conversationService;
     }

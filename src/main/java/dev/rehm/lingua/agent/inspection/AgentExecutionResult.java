@@ -1,5 +1,6 @@
 package dev.rehm.lingua.agent.inspection;
 
+import dev.rehm.lingua.conversation.model.LlmResponse;
 import dev.rehm.lingua.llm.ollama.dto.response.OllamaChatResponse;
 import dev.rehm.lingua.tool.ToolExecutionResult;
 
@@ -8,7 +9,7 @@ import java.util.Set;
 
 public record AgentExecutionResult(
 
-        OllamaChatResponse response,
+        LlmResponse response,
         int remainingToolCalls,
         int remainingIterations,
         List<ToolExecutionResult> toolExecutionResults,

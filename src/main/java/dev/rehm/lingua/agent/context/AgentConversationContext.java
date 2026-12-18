@@ -1,5 +1,6 @@
 package dev.rehm.lingua.agent.context;
 
+import dev.rehm.lingua.conversation.model.LlmMessage;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
 
 import java.util.ArrayList;
@@ -7,18 +8,18 @@ import java.util.List;
 
 public class AgentConversationContext {
 
-    private final List<OllamaMessageDto> pendingMessages =
+    private final List<LlmMessage> pendingMessages =
             new ArrayList<>();
-    private final List<OllamaMessageDto> committedHistory =
+    private final List<LlmMessage> committedHistory =
             new ArrayList<>();
 
 
 
 
 
-    public List<OllamaMessageDto> getMessagesForLlm() {
+    public List<LlmMessage> getMessagesForLlm() {
 
-        List<OllamaMessageDto> messagesForLlm =
+        List<LlmMessage> messagesForLlm =
                 new ArrayList<>(committedHistory);
 
         messagesForLlm.addAll(pendingMessages);
@@ -26,15 +27,15 @@ public class AgentConversationContext {
         return messagesForLlm;
     }
 
-    public void setCommittedHistory(List<OllamaMessageDto> messageHistory){
+    public void setCommittedHistory(List<LlmMessage> messageHistory){
         this.committedHistory.addAll(messageHistory);
     }
 
-    public void addPendingMessage(OllamaMessageDto message) {
+    public void addPendingMessage(LlmMessage message) {
         pendingMessages.add(message);
     }
 
-    public List<OllamaMessageDto> getPendingMessages() {
+    public List<LlmMessage> getPendingMessages() {
         return List.copyOf(pendingMessages);
     }
 

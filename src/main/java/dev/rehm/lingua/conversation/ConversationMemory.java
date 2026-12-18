@@ -1,7 +1,7 @@
 package dev.rehm.lingua.conversation;
 
 import dev.rehm.lingua.common.exception.classes.ConversationNotFoundException;
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
+import dev.rehm.lingua.conversation.model.LlmMessage;
 import org.springframework.stereotype.Component;
 
 
@@ -34,11 +34,11 @@ public class ConversationMemory {
         messageMap.put(message.getUuid(),message);
     }
 
-    public void addMessageToChat(UUID uuid, List<OllamaMessageDto> messages) {
+    public void addMessageToChat(UUID uuid, List<LlmMessage> messages) {
         getConversation(uuid).addMessages(messages);
     }
 
-    public List<OllamaMessageDto> getMessageList(UUID uuid) {
+    public List<LlmMessage> getMessageList(UUID uuid) {
         return getConversation(uuid).getMessages();
     }
 

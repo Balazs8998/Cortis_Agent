@@ -1,6 +1,6 @@
 package dev.rehm.lingua.conversation;
 
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
+import dev.rehm.lingua.conversation.model.LlmMessage;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -24,11 +24,11 @@ public class ConversationService {
         return conversationMessage.getUuid().toString();
     }
 
-    public void messageSave(UUID uuid, List<OllamaMessageDto> messageDtoList){
+    public void messageSave(UUID uuid, List<LlmMessage> messageDtoList){
         memory.addMessageToChat(uuid,messageDtoList);
     }
 
-    public List<OllamaMessageDto> getMessageList(UUID uuid){
+    public List<LlmMessage> getMessageList(UUID uuid){
         return memory.getMessageList(uuid);
     }
 
@@ -41,10 +41,9 @@ public class ConversationService {
                 .executeSerialized(action);
     }
 
-    public void soutMessageList(List<OllamaMessageDto> messageDtos) {
-        for (OllamaMessageDto messageDto : messageDtos) {
+    public void soutMessageList(List<LlmMessage> messageDtos) {
+        for (LlmMessage messageDto : messageDtos) {
             System.out.println(messageDto);
         }
-        System.out.println("------------------------------------");
     }
 }

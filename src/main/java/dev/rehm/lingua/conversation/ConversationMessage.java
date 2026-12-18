@@ -1,6 +1,7 @@
 package dev.rehm.lingua.conversation;
 
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
+import dev.rehm.lingua.conversation.model.LlmMessage;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.function.Supplier;
 public class ConversationMessage {
 
     private final UUID uuid;
-    private final List<OllamaMessageDto> messages;
+    private final List<LlmMessage> messages;
     private final ReentrantLock executionLock = new ReentrantLock();
 
     public ConversationMessage() {
@@ -31,11 +32,11 @@ public class ConversationMessage {
     }
 
 
-    public synchronized void addMessages(List<OllamaMessageDto> message){
+    public synchronized void addMessages(List<LlmMessage> message){
         this.messages.addAll(message);
     }
 
-    public synchronized List<OllamaMessageDto> getMessages() {
+    public synchronized List<LlmMessage> getMessages() {
         return List.copyOf(messages);
     }
 

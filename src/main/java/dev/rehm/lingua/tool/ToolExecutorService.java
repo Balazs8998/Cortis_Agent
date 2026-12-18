@@ -2,14 +2,12 @@ package dev.rehm.lingua.tool;
 
 import dev.rehm.lingua.agent.context.AgentExecutionContext;
 import dev.rehm.lingua.agent.message.MessageFactory;
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
-import dev.rehm.lingua.llm.ollama.dto.response.OllamaToolCallResponse;
+import dev.rehm.lingua.conversation.model.LlmMessage;
+import dev.rehm.lingua.conversation.model.LlmToolCall;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import dev.rehm.lingua.tool.ToolExecutionTiming;
 
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.time.Instant;
@@ -34,7 +32,7 @@ public class ToolExecutorService {
     public List<ToolExecutionResult> toolCallingProcess(
             AgentExecutionContext context
     ) {
-        List<OllamaToolCallResponse> calls =
+        List<LlmToolCall> calls =
                 context.getResponse().message().toolCalls();
 
         int approved = context.getAgentExecutionBudget().reserveBudget(calls.size());
@@ -93,10 +91,7 @@ public class ToolExecutorService {
     }
 
 
-    public Object choiceTool(OllamaToolCallResponse toolCall) {
-        String toolName = toolCall.function().name();
-        Map<String, Object> arguments =
-                toolCall.function().arguments();
+    public Object choiceTool(String toolName, Map<String, Object> arguments) {
 
         AgentTool tool = toolRegistry.getTool(toolName);
 
@@ -110,7 +105,7 @@ public class ToolExecutorService {
     }
 
 
-    private ToolExecutionResult executeTool(OllamaToolCallResponse toolCall, int index, Instant executedAt) {
+    private ToolExecutionResult executeTool(LlmToolCall toolCall, int index, Instant executedAt) {
         long start = System.nanoTime();
 
         String toolName = "UNKNOWN";
@@ -120,12 +115,12 @@ public class ToolExecutorService {
 
         try {
 
-            toolName = toolCall.function().name();
+            toolName = toolCall.name();
 
             arguments =
-                    toolCall.function().arguments() == null
+                    toolCall.arguments() == null
                             ? Map.of()
-                            : new HashMap<>(toolCall.function().arguments());
+                            : new HashMap<>(toolCall.arguments());
 
 
             log.info(
@@ -135,7 +130,8 @@ public class ToolExecutorService {
                     Thread.currentThread().isVirtual()
             );
 
-            Object result = choiceTool(toolCall);
+            Object result = choiceTool(toolName, arguments);
+            // TODO  Correct the method parameters and argumets!!!!! A1
 
             return new ToolExecutionResult(
                     toolName,
@@ -170,10 +166,10 @@ public class ToolExecutorService {
 
 
     private void executeMultiTool(ExecutorService executor, ToolExecutionBatch toolExecutionBatch,
-                                  List<OllamaToolCallResponse> calls, int approved) {
+                                  List<LlmToolCall> calls, int approved) {
 
         for (int i = 0; i < approved; i++) {
-            OllamaToolCallResponse call = calls.get(i);
+            LlmToolCall call = calls.get(i);
             int index = i;
 
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
@@ -219,19 +215,23 @@ public class ToolExecutorService {
 
 
     private void saveToolExecutionMessage(AgentExecutionContext context, ToolExecutionResult result) {
-        OllamaMessageDto toolMessage = MessageFactory.createToolMessageDto(result.toolName(), result);
+        LlmMessage toolMessage = LlmMessage.fromClientMessage(MessageFactory.createToolMessageDto(result.toolName(), result));
 
-        context.addPendingMessage(toolMessage);
+        // TODO: Move tool message creation and context update
+// to AgentService. ToolExecutorService should only
+// return execution results.
+
+        context.addPendingMessage(LlmMessage.fromClientMessage(toolMessage));
 
     }
 
 
-    private ToolExecutionResult createSkippedResult(List<OllamaToolCallResponse> calls, int index) {
-        OllamaToolCallResponse call = calls.get(index);
+    private ToolExecutionResult createSkippedResult(List<LlmToolCall> calls, int index) {
+        LlmToolCall call = calls.get(index);
 
         return new ToolExecutionResult(
-                call.function().name(),
-                call.function().arguments(),
+                call.name(),
+                call.arguments(),
                 "Tool limit reached",
                 ToolExecutionStatus.SKIPPED,
                 Instant.now(),
@@ -243,14 +243,13 @@ public class ToolExecutorService {
     }
 
     private ToolExecutionResult createRejectedResult(
-            List<OllamaToolCallResponse> calls,
+            List<LlmToolCall> calls,
             int index
     ) {
-        OllamaToolCallResponse call = calls.get(index);
+        LlmToolCall call = calls.get(index);
 
-        if (call == null || call.function() == null
-                || call.function().name() == null
-                || call.function().name().isBlank()) {
+        if (call == null || call.name() == null
+                || call.name().isBlank()) {
 
             return createFailedResult(index);
         }
@@ -275,7 +274,7 @@ public class ToolExecutorService {
 
 
     private ToolExecutionResult createErrorResult(
-            List<OllamaToolCallResponse> calls,
+            List<LlmToolCall> calls,
             ToolExecutionBatch batch,
             int index,
             ToolExecutionStatus status,
@@ -287,8 +286,8 @@ public class ToolExecutorService {
         Thread thread = batch.getToolThreads(index);
 
         return new ToolExecutionResult(
-                calls.get(index).function().name(),
-                calls.get(index).function().arguments(),
+                calls.get(index).name(),
+                calls.get(index).arguments(),
                 errorMessage,
                 status,
                 timing.getExecutedAt(),

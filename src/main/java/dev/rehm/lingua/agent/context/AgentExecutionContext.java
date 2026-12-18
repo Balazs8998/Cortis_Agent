@@ -3,6 +3,8 @@ package dev.rehm.lingua.agent.context;
 import dev.rehm.lingua.agent.iteration.AgentExecutionBudget;
 import dev.rehm.lingua.chat.dto.ChatRequest;
 import dev.rehm.lingua.agent.message.MessageFactory;
+import dev.rehm.lingua.conversation.model.LlmMessage;
+import dev.rehm.lingua.conversation.model.LlmResponse;
 import dev.rehm.lingua.llm.LlmProfiles;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
 import dev.rehm.lingua.llm.ollama.dto.response.OllamaChatResponse;
@@ -19,7 +21,7 @@ public class AgentExecutionContext {
     private final AgentExecutionBudget agentExecutionBudget;
     private final List<ToolExecutionResult> toolResults;
     private boolean hasToolCalling;
-    private OllamaChatResponse response;
+    private LlmResponse response;
     private final LlmProfiles llmProfiles;
     private final AgentConversationContext conversationContextcontext;
 
@@ -31,7 +33,7 @@ public class AgentExecutionContext {
         this.conversationContextcontext = new AgentConversationContext();
 
         String userMessage = request.message();
-        OllamaMessageDto newMessage = MessageFactory.createUserMessageDto(userMessage);
+        LlmMessage newMessage = MessageFactory.createUserMessageDto(userMessage);
         this.uuid = request.conversationId();
         this.llmProfiles = llmProfiles;
 
@@ -47,19 +49,19 @@ public class AgentExecutionContext {
 
 
 
-    public List<OllamaMessageDto> getMessagesForLlm() {
+    public List<LlmMessage> getMessagesForLlm() {
         return this.conversationContextcontext.getMessagesForLlm();
     }
 
-    public void setCommittedHistory(List<OllamaMessageDto> messageHistory){
+    public void setCommittedHistory(List<LlmMessage> messageHistory){
         this.conversationContextcontext.setCommittedHistory(messageHistory);
     }
 
-    public void addPendingMessage(OllamaMessageDto message) {
+    public void addPendingMessage(LlmMessage message) {
         this.conversationContextcontext.addPendingMessage(message);
     }
 
-    public List<OllamaMessageDto> getPendingMessages() {
+    public List<LlmMessage> getPendingMessages() {
         return conversationContextcontext.getPendingMessages();
     }
 
@@ -87,11 +89,11 @@ public class AgentExecutionContext {
         this.hasToolCalling = hasToolCalling;
     }
 
-    public OllamaChatResponse getResponse() {
+    public LlmResponse getResponse() {
         return response;
     }
 
-    public void setResponse(OllamaChatResponse response) {
+    public void setResponse(LlmResponse response) {
         this.response = response;
     }
 

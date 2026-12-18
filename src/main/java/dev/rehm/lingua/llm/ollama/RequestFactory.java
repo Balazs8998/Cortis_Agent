@@ -1,9 +1,9 @@
 package dev.rehm.lingua.llm.ollama;
 
+import dev.rehm.lingua.conversation.model.LlmMessage;
+import dev.rehm.lingua.conversation.model.LlmOption;
+import dev.rehm.lingua.conversation.model.LlmRequest;
 import dev.rehm.lingua.llm.LlmProfile;
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
-import dev.rehm.lingua.llm.ollama.dto.request.OllamaChatRequest;
-import dev.rehm.lingua.llm.ollama.dto.request.RequestOption;
 import dev.rehm.lingua.llm.ollama.dto.request.RequestTool;
 import dev.rehm.lingua.tool.ToolRegistry;
 import dev.rehm.lingua.agent.message.MessageService;
@@ -20,7 +20,7 @@ public class RequestFactory {
 
 
     private final ToolRegistry toolRegistry;
-    private final OllamaMessageDto systemMessage;
+    private final LlmMessage systemMessage;
 
     public RequestFactory(MessageService messageService, ToolRegistry toolRegistry) {
         this.toolRegistry = toolRegistry;
@@ -28,13 +28,13 @@ public class RequestFactory {
     }
 
 
-    public  @NotNull OllamaChatRequest createBaseRequest(List<OllamaMessageDto> messages, LlmProfile llmProfile) {
+    public  @NotNull LlmRequest createBaseRequest(List<LlmMessage> messages, LlmProfile llmProfile) {
 
-        List<OllamaMessageDto> messageDtos = new ArrayList<>();
+        List<LlmMessage> messageDtos = new ArrayList<>();
         messageDtos.add(systemMessage);
         messageDtos.addAll(messages);
-        RequestOption options =
-                new RequestOption(llmProfile.getNumCtx(),
+        LlmOption options =
+                new LlmOption(llmProfile.getNumCtx(),
                         llmProfile.getNumPredict(),
                         llmProfile.getTemperature(),
                         llmProfile.getTopP(),
@@ -42,12 +42,12 @@ public class RequestFactory {
                         llmProfile.getTopK(),
                         llmProfile.getRepeatPenalty());
 
-        return new OllamaChatRequest(llmProfile.getModel(), messageDtos, new ArrayList<>(), null, options, false, llmProfile.isThink(), -1);
+        return new LlmRequest(llmProfile.getModel(), messageDtos, new ArrayList<>(), null, options, false, llmProfile.isThink(), -1);
     }
 
 
-    public  @NotNull OllamaChatRequest createRequestWithTool(List<OllamaMessageDto> messages, LlmProfile llmProfile) {
-        OllamaChatRequest request =createBaseRequest(messages, llmProfile);
+    public  @NotNull LlmRequest createRequestWithTool(List<LlmMessage> messages, LlmProfile llmProfile) {
+        LlmRequest request =createBaseRequest(messages, llmProfile);
         request.tools().addAll(findToolsToRequest());
 
         return request;

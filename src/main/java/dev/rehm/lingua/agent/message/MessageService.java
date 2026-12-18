@@ -1,6 +1,6 @@
 package dev.rehm.lingua.agent.message;
 
-import dev.rehm.lingua.common.util.JsonMapperUtil;
+import dev.rehm.lingua.conversation.model.LlmMessage;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
 import org.springframework.stereotype.Service;
 
@@ -172,8 +172,8 @@ public class MessageService {
     }
 
 
-    public OllamaMessageDto firstSystemMessage() {
-        return new OllamaMessageDto("system", null, buildSystemPrompt(), null);
+    public LlmMessage firstSystemMessage() {
+        return new LlmMessage("system", null, buildSystemPrompt(),null);
 
     }
 
