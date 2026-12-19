@@ -11,7 +11,7 @@ public record LlmToolCallResponse(
         Map<String, Object> arguments
 
 ) implements  ProviderToolCallResponse {
-     public static LlmToolCallResponse clientToolCallToLlm(ProviderToolCallResponse toolCall){
+     public static LlmToolCallResponse fromProviderToolCall(ProviderToolCallResponse toolCall){
          return new LlmToolCallResponse(
                  toolCall.type(),
                  toolCall.index(),

@@ -19,10 +19,10 @@ public record OllamaResponse(
 
 
 ) implements ProviderResponse {
-        public static OllamaResponse clientResponseToLlm(ProviderResponse response){
+        public static OllamaResponse fromProviderResponse(ProviderResponse response){
                  return new OllamaResponse(
                          response.model(),
-                         OllamaConversation.clientConversationToLlm(response.message()),
+                         OllamaConversation.fromLlmConversation(response.message()),
                          response.done(),
                          response.doneReason(),
                           response.evalCount(),

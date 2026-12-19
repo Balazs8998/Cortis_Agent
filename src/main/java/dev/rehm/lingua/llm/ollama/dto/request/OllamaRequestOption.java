@@ -18,7 +18,7 @@ public record OllamaRequestOption(
         @JsonProperty("repeat_penalty")
         Double repeatPenalty
 ) {
-        public static OllamaRequestOption llmRequestOptionToClient(LlmOption option){
+        public static OllamaRequestOption fromLlmOption(LlmOption option){
                  return new OllamaRequestOption(
                         option.numCtx(),
                         option.numPredict(),

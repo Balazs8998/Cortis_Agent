@@ -26,7 +26,7 @@ public class OllamaClient implements LlmProvider {
     @Override
     public LlmResponse sendRequest(LlmRequest llmRequest) {
 
-        OllamaRequest request = OllamaRequest.llmRequestToClient(llmRequest);
+        OllamaRequest request = OllamaRequest.fromLlmRequest(llmRequest);
 
         try {
 
@@ -46,7 +46,7 @@ public class OllamaClient implements LlmProvider {
                 );
             }
 
-            return  LlmResponse.clientResponseToLlm(response);
+            return  LlmResponse.fromProviderResponse(response);
         }catch (ResourceAccessException e){
             if (e.getMostSpecificCause()
                     instanceof SocketTimeoutException) {

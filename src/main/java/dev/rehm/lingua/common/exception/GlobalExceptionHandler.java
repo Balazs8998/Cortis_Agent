@@ -54,7 +54,7 @@ public class GlobalExceptionHandler {
                 e.getMessage()
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(502)
@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
                 e.getMessage()
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(502)
@@ -89,7 +89,7 @@ public class GlobalExceptionHandler {
                 e
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(502)
@@ -106,7 +106,7 @@ public class GlobalExceptionHandler {
                 e
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(502)
@@ -123,7 +123,7 @@ public class GlobalExceptionHandler {
                 e
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(500)
@@ -140,7 +140,7 @@ public class GlobalExceptionHandler {
                 e
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(404)
@@ -157,7 +157,7 @@ public class GlobalExceptionHandler {
                 e
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(500)
@@ -165,7 +165,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ClientTimeoutException.class)
-    public ResponseEntity<ApiError> handleClientTimeoutException(ClientTimeoutException e){
+    public ResponseEntity<ApiError> handleClientTimeout(ClientTimeoutException e){
 
         log.error(
                 "ErrorId: {} | Code: {}",
@@ -173,7 +173,7 @@ public class GlobalExceptionHandler {
 
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(504)
@@ -190,7 +190,7 @@ public class GlobalExceptionHandler {
 //                e
 //        );
 //
-//        ApiError apiError = processApiError(e);
+//        ApiError apiError = toApiError(e);
 //
 //        return ResponseEntity
 //                .status(504)
@@ -207,7 +207,7 @@ public class GlobalExceptionHandler {
                 e
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(500)
@@ -224,7 +224,7 @@ public class GlobalExceptionHandler {
                 e.getMessage()
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(500
@@ -242,7 +242,7 @@ public class GlobalExceptionHandler {
                 e.getMessage()
         );
 
-        ApiError apiError = processApiError(e);
+        ApiError apiError = toApiError(e);
 
         return ResponseEntity
                 .status(400)
@@ -267,7 +267,7 @@ public class GlobalExceptionHandler {
         return validationError;
     }
 
-    private ApiError processApiError(BaseException e) {
+    private ApiError toApiError(BaseException e) {
 
         return new ApiError(e.getCode(),e.getErrorId(),e.getTimestamp());
     }

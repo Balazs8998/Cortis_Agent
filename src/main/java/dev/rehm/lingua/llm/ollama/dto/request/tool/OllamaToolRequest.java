@@ -6,10 +6,10 @@ public record OllamaToolRequest(
         String type,
         OllamaToolRequestFunction function
 )   {
-    public static  OllamaToolRequest LlmToolRequestToClient(LlmToolRequest tool) {
+    public static  OllamaToolRequest fromLlmToolRequest(LlmToolRequest tool) {
         return new OllamaToolRequest(
                 tool.type(),
-                OllamaToolRequestFunction.LlmToolFunctionToClient(tool.function())
+                OllamaToolRequestFunction.fromLlmToolFunction(tool.function())
         );
     }
 }
