@@ -1,5 +1,7 @@
 package dev.rehm.lingua.core.dto.response;
 
+import dev.rehm.lingua.core.contract.ProviderToolCallResponse;
+
 import java.util.Map;
 
 public record LlmToolCallResponse(
@@ -9,4 +11,12 @@ public record LlmToolCallResponse(
         Map<String, Object> arguments
 
 ) {
+     public static LlmToolCallResponse clientToolCallToLlm(ProviderToolCallResponse toolCall){
+         return new LlmToolCallResponse(
+                 toolCall.type(),
+                 toolCall.index(),
+                 toolCall.name(),
+                 toolCall.arguments()
+         );
+     }
 }

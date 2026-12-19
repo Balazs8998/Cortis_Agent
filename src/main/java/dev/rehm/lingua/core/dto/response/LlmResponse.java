@@ -1,22 +1,23 @@
 package dev.rehm.lingua.core.dto.response;
 
 
-import dev.rehm.lingua.llm.ollama.dto.OllamaConversation;
-import dev.rehm.lingua.llm.ollama.dto.response.OllamaResponse;
+import dev.rehm.lingua.core.contract.ProviderResponse;
+import dev.rehm.lingua.core.dto.LlmConversation;
+
 
 public record LlmResponse(
         String model,
-        OllamaConversation message,
+        LlmConversation message,
         boolean done,
         String doneReason,
         Integer evalCount,
         Long promptEvalCount,
         Long evalDuration
 ) {
-    public static LlmResponse clientResponseToLlm(OllamaResponse response) {
+    public static LlmResponse clientResponseToLlm(ProviderResponse response) {
          return new LlmResponse(
                  response.model(),
-                 response.message(),
+                 LlmConversation.clientConversationToLlm(response.message()),
                  response.done(),
                  response.doneReason(),
                  response.evalCount(),

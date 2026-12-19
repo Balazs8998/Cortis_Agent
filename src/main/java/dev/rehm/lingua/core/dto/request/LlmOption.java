@@ -1,0 +1,20 @@
+package dev.rehm.lingua.core.dto.request;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public record LlmOption(
+        @JsonProperty("num_ctx")
+        Integer numCtx,
+        @JsonProperty("num_predict")
+        Integer numPredict,
+        Double temperature,
+        @JsonProperty("top_p")
+        Double topP,
+        @JsonProperty("min_p")
+        Double minP,
+        @JsonProperty("top_k")
+        Integer topK,
+        @JsonProperty("repeat_penalty")
+        Double repeatPenalty
+) {
+}

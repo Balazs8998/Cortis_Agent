@@ -8,5 +8,5 @@ public interface ProviderConversation {
     String role();
     String toolName();
     String content();
-    List<ProviderToolCallResponse> toolCalls();
+    List<? extends ProviderToolCallResponse> toolCalls();
 }

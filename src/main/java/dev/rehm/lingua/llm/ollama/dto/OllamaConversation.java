@@ -15,7 +15,8 @@ import java.util.List;
             String content,
             @JsonProperty("tool_calls")
             List<OllamaToolCallResponse> toolCalls
-    ) {
+
+    ) implements ProviderConversation {
 
          public static OllamaConversation clientResponseToLlm(ProviderConversation response){
                  return new OllamaConversation(

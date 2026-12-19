@@ -19,7 +19,7 @@ public record OllamaResponse(
         Long evalDuration
 
 
-)  {
+) implements ProviderResponse {
         public static OllamaResponse clientResponseToLlm(ProviderResponse response){
                  return new OllamaResponse(
                          response.model(),

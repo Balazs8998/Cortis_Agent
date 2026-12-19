@@ -1,17 +1,15 @@
 package dev.rehm.lingua.core.dto.request;
 
-import dev.rehm.lingua.llm.ollama.dto.OllamaConversation;
-import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequestOption;
-import dev.rehm.lingua.llm.ollama.dto.request.tool.OllamaToolRequest;
+import dev.rehm.lingua.core.dto.LlmConversation;
 
 import java.util.List;
 
 public record LlmRequest(
         String model,
-        List<OllamaConversation> messages,
-        List<OllamaToolRequest> tools,
+        List<LlmConversation> messages,
+        List<LlmToolRequest> tools,
         String format,
-        OllamaRequestOption options,
+        LlmOption options,
         boolean stream,
         Object think,
         Integer keepAlive
