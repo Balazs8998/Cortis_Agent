@@ -52,8 +52,9 @@ public class OllamaClient implements LlmProvider {
                     instanceof SocketTimeoutException) {
 
                 throw new ClientTimeoutException(
-                        "sendMessageToClient",
-                        "Timeout"
+                        "sendRequest",
+                        "request",
+                        null
                 );
             }
             throw e;

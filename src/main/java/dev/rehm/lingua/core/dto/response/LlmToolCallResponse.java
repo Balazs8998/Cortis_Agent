@@ -10,7 +10,7 @@ public record LlmToolCallResponse(
         String name,
         Map<String, Object> arguments
 
-) {
+) implements  ProviderToolCallResponse {
      public static LlmToolCallResponse clientToolCallToLlm(ProviderToolCallResponse toolCall){
          return new LlmToolCallResponse(
                  toolCall.type(),

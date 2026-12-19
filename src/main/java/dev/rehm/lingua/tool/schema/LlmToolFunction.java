@@ -1,8 +1,8 @@
 package dev.rehm.lingua.tool.schema;
 
-public record ToolFunction(
+public record LlmToolFunction(
         String name,
         String description,
-        ToolParameters parameters
+        LlmToolParameters parameters
 ) {
 }

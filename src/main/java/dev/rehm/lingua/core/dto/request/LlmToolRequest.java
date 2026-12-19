@@ -1,10 +1,10 @@
 package dev.rehm.lingua.core.dto.request;
 
-import dev.rehm.lingua.tool.schema.ToolFunction;
+import dev.rehm.lingua.tool.schema.LlmToolFunction;
 
 public record LlmToolRequest(
         String type,
-        ToolFunction function
+        LlmToolFunction function
 
         ) {
 }

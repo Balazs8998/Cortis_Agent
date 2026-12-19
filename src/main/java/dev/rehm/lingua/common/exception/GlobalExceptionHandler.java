@@ -1,17 +1,16 @@
 package dev.rehm.lingua.common.exception;
 
 
-import dev.rehm.lingua.common.exception.classes.ArgumentValidationException;
-import dev.rehm.lingua.common.exception.classes.UnexpectedNullValueException;
-import dev.rehm.lingua.common.exception.classes.UnsupportedLlmModelException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+
+import dev.rehm.lingua.common.exception.classes.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.List;
 
 @RestControllerAdvice
@@ -165,14 +164,13 @@ public class GlobalExceptionHandler {
                 .body(apiError);
     }
 
-    @ExceptionHandler(OllamaTimeoutException.class)
-    public ResponseEntity<ApiError> handleOllamaTimeoutException(OllamaTimeoutException e){
+    @ExceptionHandler(ClientTimeoutException.class)
+    public ResponseEntity<ApiError> handleOllamaTimeoutException(ClientTimeoutException e){
 
         log.error(
                 "ErrorId: {} | Code: {}",
-                e.getErrorId(),
-                e.getCode(),
-                e
+                e.getMessage()
+
         );
 
         ApiError apiError = processApiError(e);
@@ -182,25 +180,25 @@ public class GlobalExceptionHandler {
                 .body(apiError);
     }
 
-    @ExceptionHandler(SearxngTimeOutException.class)
-    public ResponseEntity<ApiError> handleSearxngTimeOut(SearxngTimeOutException e){
-
-        log.error(
-                "ErrorId: {} | Code: {}",
-                e.getErrorId(),
-                e.getCode(),
-                e
-        );
-
-        ApiError apiError = processApiError(e);
-
-        return ResponseEntity
-                .status(504)
-                .body(apiError);
-    }
+//    @ExceptionHandler(SearxngTimeOutException.class)
+//    public ResponseEntity<ApiError> handleSearxngTimeOut(SearxngTimeOutException e){
+//
+//        log.error(
+//                "ErrorId: {} | Code: {}",
+//                e.getErrorId(),
+//                e.getCode(),
+//                e
+//        );
+//
+//        ApiError apiError = processApiError(e);
+//
+//        return ResponseEntity
+//                .status(504)
+//                .body(apiError);
+//    }
 
     @ExceptionHandler(ToolBudgetException.class)
-       public ResponseEntity<ApiError> handleToolBudget(ToolBudgetException e){
+    public ResponseEntity<ApiError> handleToolBudget(ToolBudgetException e){
 
         log.error(
                 "ErrorId: {} | Code: {}",

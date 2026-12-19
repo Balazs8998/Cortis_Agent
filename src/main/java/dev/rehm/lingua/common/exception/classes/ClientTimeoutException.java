@@ -1,13 +1,20 @@
 package dev.rehm.lingua.common.exception.classes;
 
-public class ClientTimeoutException extends RuntimeException {
-    private final String methodName;
+import dev.rehm.lingua.common.exception.BaseException;
 
+public class ClientTimeoutException extends BaseException {
 
-
-
-     public ClientTimeoutException(String message, String methodName) {
-        super(message);
-         this.methodName = methodName;
-     }
+    public ClientTimeoutException(
+            String functionName,
+            String fieldName,
+            Object value
+    ) {
+        super(
+                functionName,
+                fieldName,
+                value,
+                "Client request failed: The request timed out.",
+                "CLIENT_TIMEOUT"
+        );
+    }
 }

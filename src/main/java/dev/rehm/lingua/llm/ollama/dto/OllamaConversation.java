@@ -18,7 +18,7 @@ import java.util.List;
 
     ) implements ProviderConversation {
 
-         public static OllamaConversation clientResponseToLlm(ProviderConversation response){
+         public static OllamaConversation clientConversationToLlm(ProviderConversation response){
                  return new OllamaConversation(
                          response.role(),
                          response.toolName(),

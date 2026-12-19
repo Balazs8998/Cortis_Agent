@@ -3,9 +3,9 @@ package dev.rehm.lingua.tool.schema;
 import java.util.List;
 import java.util.Map;
 
-public record ToolParameters(
+public record LlmToolParameters(
         String type,
-        Map<String, ToolProperties> properties,
+        Map<String, LlmToolProperties> properties,
         List<String> required
 ) {
 }

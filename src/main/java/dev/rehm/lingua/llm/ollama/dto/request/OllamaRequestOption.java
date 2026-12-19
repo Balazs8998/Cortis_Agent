@@ -1,6 +1,7 @@
 package dev.rehm.lingua.llm.ollama.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.rehm.lingua.core.dto.request.LlmOption;
 
 public record OllamaRequestOption(
         @JsonProperty("num_ctx")
@@ -17,4 +18,15 @@ public record OllamaRequestOption(
         @JsonProperty("repeat_penalty")
         Double repeatPenalty
 ) {
+        public static OllamaRequestOption llmRequestOptionToClient(LlmOption option){
+                 return new OllamaRequestOption(
+                        option.numCtx(),
+                        option.numPredict(),
+                        option.temperature(),
+                        option.topP(),
+                        option.minP(),
+                        option.topK(),
+                        option.repeatPenalty()
+                );
+        }
 }

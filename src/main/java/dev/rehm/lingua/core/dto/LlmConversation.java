@@ -10,7 +10,7 @@ public record LlmConversation(
         String toolName,
         String content,
         List<LlmToolCallResponse> toolCalls
-) {
+) implements  ProviderConversation{
 
     public static  LlmConversation clientConversationToLlm(ProviderConversation conversation){
          return new LlmConversation(

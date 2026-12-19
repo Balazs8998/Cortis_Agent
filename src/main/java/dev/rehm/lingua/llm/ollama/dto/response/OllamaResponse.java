@@ -2,7 +2,6 @@ package dev.rehm.lingua.llm.ollama.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.rehm.lingua.core.contract.ProviderResponse;
-import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.llm.ollama.dto.OllamaConversation;
 
 public record OllamaResponse(
@@ -23,7 +22,7 @@ public record OllamaResponse(
         public static OllamaResponse clientResponseToLlm(ProviderResponse response){
                  return new OllamaResponse(
                          response.model(),
-                         OllamaConversation.clientResponseToLlm(response.message()),
+                         OllamaConversation.clientConversationToLlm(response.message()),
                          response.done(),
                          response.doneReason(),
                           response.evalCount(),

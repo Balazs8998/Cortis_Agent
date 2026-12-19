@@ -27,10 +27,10 @@ public record OllamaRequest(
         public static OllamaRequest llmRequestToClient(LlmRequest request){
                  return new OllamaRequest(
                         request.model(),
-                        request.messages(),
-                        request.tools(),
+                        request.messages() == null ? null : request.messages().stream().map(OllamaConversation::clientConversationToLlm).toList(),
+                        request.tools() == null ? null : request.tools().stream().map(OllamaToolRequest::LlmToolRequestToClient).toList(),
                         request.format(),
-                        request.options(),
+                        request.options() == null ? null :  OllamaRequestOption.llmRequestOptionToClient(request.options()),
                         request.stream(),
                         request.think(),
                         request.keepAlive()

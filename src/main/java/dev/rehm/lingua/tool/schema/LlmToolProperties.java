@@ -1,6 +1,6 @@
 package dev.rehm.lingua.tool.schema;
 
-public record ToolProperties(
+public record LlmToolProperties(
         String type,
         String description
 ) {
