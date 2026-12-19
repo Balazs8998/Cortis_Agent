@@ -283,7 +283,7 @@
             @for (r of runs(); track r.id) {
               <div class="timeline-item">
                 <small>{{ r.time | date: 'HH:mm:ss' }}</small
-                ><b>#{{ r.id }} · POST /api/ollama/chat</b
+                ><b>#{{ r.id }} · POST /api/agent/chat</b
                 ><span>{{ r.status }} · {{ r.duration ?? '…' }} ms</span
                 ><button (click)="selectedId.set(r.id); tab.set('Raw')">Kérés részletei ↗</button>
               </div>
@@ -428,7 +428,7 @@
           }
 
           @case ('Raw') {
-            <div class="section-label">HTTP PAYLOAD <span>POST /api/ollama/chat</span></div>
+            <div class="section-label">HTTP PAYLOAD <span>POST /api/agent/chat</span></div>
             @if (selected(); as r) {
               <details open>
                 <summary>Request JSON</summary>

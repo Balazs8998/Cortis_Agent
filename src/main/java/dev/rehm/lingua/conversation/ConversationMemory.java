@@ -4,7 +4,6 @@ import dev.rehm.lingua.common.exception.classes.ConversationNotFoundException;
 import dev.rehm.lingua.core.dto.LlmConversation;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +35,7 @@ public class ConversationMemory {
         conversationStore.put(message.getUuid(),message);
     }
 
-    public void addMessageToConversation(UUID uuid, List<LlmConversation> messages) {
+    public void addMessagesToConversation(UUID uuid, List<LlmConversation> messages) {
         getConversation(uuid).addMessages(messages);
     }
 
@@ -44,7 +43,7 @@ public class ConversationMemory {
         return getConversation(uuid).getMessages();
     }
 
-    public int getMapSize(){
+    public int getConversationCount(){
         return this.conversationStore.size();
     }
 

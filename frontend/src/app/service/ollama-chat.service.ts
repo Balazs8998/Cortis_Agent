@@ -54,9 +54,9 @@ export function isConversationId(value: string): boolean {
 export class OllamaChatService {
   private readonly http = inject(HttpClient);
 
-  private readonly chatUrl = '/api/ollama/chat';
+  private readonly chatUrl = '/api/agent/chat';
 
-  private readonly conversationUrl = '/api/ollama/conversations';
+  private readonly conversationUrl = '/api/agent/conversations';
 
   createConversation(): Observable<string> {
     return this.http.post(this.conversationUrl, {}, { responseType: 'text' }).pipe(

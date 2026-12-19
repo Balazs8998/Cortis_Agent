@@ -17,17 +17,17 @@ public class ConversationService {
     }
 
 
-    public String openNewConversation(){
+    public UUID openNewConversation(){
         ConversationMessage conversationMessage = new ConversationMessage();
         conversationMemory.addNewConversation(conversationMessage);
-        return conversationMessage.getUuid().toString();
+        return conversationMessage.getUuid();
     }
 
-    public void saveConversationMessage(UUID uuid, List<LlmConversation> messageDtoList){
-        conversationMemory.addMessageToConversation(uuid,messageDtoList);
+    public void saveConversationMessages(UUID uuid, List<LlmConversation> messageDtoList){
+        conversationMemory.addMessagesToConversation(uuid,messageDtoList);
     }
 
-    public List<LlmConversation> getConversationMessageList(UUID uuid){
+    public List<LlmConversation> getConversationMessages(UUID uuid){
         return conversationMemory.getMessagesFromConversation(uuid);
     }
 

@@ -14,6 +14,18 @@ describe('OllamaChatService profile contract', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('creates a conversation through the agent endpoint', () => {
+    const conversationId = '123e4567-e89b-42d3-a456-426614174000';
+
+    service.createConversation().subscribe((value) => {
+      expect(value).toBe(conversationId);
+    });
+
+    const request = http.expectOne('/api/agent/conversations');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.responseType).toBe('text');
+    request.flush(conversationId);
+  });
   it('posts false as a boolean and retains backend diagnostics', () => {
     const response = {
       conversationId: 'conversation',
@@ -24,7 +36,7 @@ describe('OllamaChatService profile contract', () => {
     service.sendMessage('conversation', 'question', 'gpt-oss:20b', false).subscribe((value) => {
       expect(value).toEqual(response);
     });
-    const request = http.expectOne('/api/ollama/chat');
+    const request = http.expectOne('/api/agent/chat');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       conversationId: 'conversation',

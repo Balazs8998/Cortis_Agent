@@ -12,8 +12,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.UUID;
+
 @RestController
-@RequestMapping("/api/ollama")
+@RequestMapping("/api/agent")
 public class AgentController {
 
     private final AgentService agentService;
@@ -26,7 +28,7 @@ public class AgentController {
     }
 
 //    @PostMapping("/chat")
-//    public ResponseEntity<AgentChatResponse> ollamaChat(@RequestBody @Valid AgentChatRequest request){
+//    public ResponseEntity<AgentChatResponse> chat(@RequestBody @Valid AgentChatRequest request){
 //        AgentExecutionResult answer = this.agentService.executeAgentLoop(request);
 //
 //        AgentChatResponse response = new AgentChatResponse(
@@ -50,10 +52,10 @@ public class AgentController {
 //    }
 
     @PostMapping("/conversations")
-    public ResponseEntity<String> ollamaNewChat(){
+    public ResponseEntity<String> createConversation(){
 
-        String conversationId = conversationService.openNewConversation();
+        UUID conversationId = conversationService.openNewConversation();
 
-        return ResponseEntity.ok(conversationId);
+        return ResponseEntity.ok(conversationId.toString());
     }
 }
