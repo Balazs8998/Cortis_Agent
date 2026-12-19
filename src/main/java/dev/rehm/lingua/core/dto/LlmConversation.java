@@ -12,12 +12,12 @@ public record LlmConversation(
         List<LlmToolCallResponse> toolCalls
 ) implements  ProviderConversation{
 
-    public static  LlmConversation clientConversationToLlm(ProviderConversation conversation){
+    public static  LlmConversation fromProviderConversation(ProviderConversation conversation){
          return new LlmConversation(
                  conversation.role(),
                  conversation.toolName(),
                  conversation.content(),
-                 conversation.toolCalls().stream().map(LlmToolCallResponse::clientToolCallToLlm).toList()
+                 conversation.toolCalls().stream().map(LlmToolCallResponse::fromProviderToolCall).toList()
          );
     }
 }

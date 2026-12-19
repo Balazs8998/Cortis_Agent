@@ -11,7 +11,7 @@ public record OllamaToolRequestParameters(
         Map<String, OllamaToolRequestProperties> properties,
         List<String> required
 ) {
-     public static OllamaToolRequestParameters LlmToolRequestParametersToClient(LlmToolParameters parameters) {
+     public static OllamaToolRequestParameters fromLlmToolParameters(LlmToolParameters parameters) {
         return new OllamaToolRequestParameters(
                 parameters.type(),
                 parameters.properties() == null ? null : parameters.properties()
@@ -20,7 +20,7 @@ public record OllamaToolRequestParameters(
                         .collect(Collectors.toMap(
                                 Map.Entry::getKey,
                                 entry -> OllamaToolRequestProperties
-                                        .llmToolRequestPropertiesToClient(entry.getValue())
+                                        .fromLlmToolProperties(entry.getValue())
                         )),
                 parameters.required()
         );

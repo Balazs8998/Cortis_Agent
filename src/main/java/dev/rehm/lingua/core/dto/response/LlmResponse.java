@@ -14,10 +14,10 @@ public record LlmResponse(
         Long promptEvalCount,
         Long evalDuration
 ) {
-    public static LlmResponse clientResponseToLlm(ProviderResponse response) {
+    public static LlmResponse fromProviderResponse(ProviderResponse response) {
          return new LlmResponse(
                  response.model(),
-                 LlmConversation.clientConversationToLlm(response.message()),
+                 LlmConversation.fromProviderConversation(response.message()),
                  response.done(),
                  response.doneReason(),
                  response.evalCount(),

@@ -7,11 +7,11 @@ public record OllamaToolRequestFunction(
         String description,
         OllamaToolRequestParameters parameters
 ) {
-    public static  OllamaToolRequestFunction LlmToolFunctionToClient(LlmToolFunction tool) {
+    public static  OllamaToolRequestFunction fromLlmToolFunction(LlmToolFunction tool) {
         return new OllamaToolRequestFunction(
                 tool.name(),
                 tool.description(),
-                tool.parameters() == null ? null : OllamaToolRequestParameters.LlmToolRequestParametersToClient(tool.parameters())
+                tool.parameters() == null ? null : OllamaToolRequestParameters.fromLlmToolParameters(tool.parameters())
         );
     }
 }

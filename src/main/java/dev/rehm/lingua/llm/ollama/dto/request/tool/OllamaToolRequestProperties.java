@@ -6,7 +6,7 @@ public record OllamaToolRequestProperties(
         String type,
         String description
 ) {
-     public static OllamaToolRequestProperties llmToolRequestPropertiesToClient(LlmToolProperties properties) {
+     public static OllamaToolRequestProperties fromLlmToolProperties(LlmToolProperties properties) {
         return new OllamaToolRequestProperties(
                 properties.type(),
                 properties.description()

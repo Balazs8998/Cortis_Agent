@@ -18,12 +18,12 @@ import java.util.List;
 
     ) implements ProviderConversation {
 
-         public static OllamaConversation clientConversationToLlm(ProviderConversation response){
+         public static OllamaConversation fromLlmConversation(ProviderConversation response){
                  return new OllamaConversation(
                          response.role(),
                          response.toolName(),
                          response.content(),
-                         response.toolCalls().stream().map(OllamaToolCallResponse::clientResponseToLlm).toList()
+                         response.toolCalls().stream().map(OllamaToolCallResponse::fromLlmToolCall).toList()
                  );
          }
     }

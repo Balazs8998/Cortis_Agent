@@ -11,7 +11,7 @@ public record OllamaToolCallResponse(
 
 ) implements ProviderToolCallResponse {
 
-    public static  OllamaToolCallResponse clientResponseToLlm(ProviderToolCallResponse response){
+    public static  OllamaToolCallResponse fromLlmToolCall(ProviderToolCallResponse response){
         return new OllamaToolCallResponse(
                 response.type(),
                 new OllamaToolResponseFunction(
