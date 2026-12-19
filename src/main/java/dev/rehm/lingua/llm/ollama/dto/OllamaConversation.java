@@ -23,7 +23,7 @@ import java.util.List;
                          response.role(),
                          response.toolName(),
                          response.content(),
-                         response.toolCalls().stream().map(OllamaToolCallResponse::clientResponseToLlm).toList()
+                         response.toolCalls() == null ? null  : response.toolCalls().stream().map(OllamaToolCallResponse::clientResponseToLlm).toList()
                  );
          }
     }

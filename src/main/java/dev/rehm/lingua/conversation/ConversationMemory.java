@@ -8,7 +8,7 @@ public class ConversationMemory {
 
     private final Map<UUID, ConversationMessage> conversationStore;
 
-    public ConversationMemory(Map<UUID, ConversationMessage> conversationStore) {
+    public ConversationMemory() {
         this.conversationStore = new HashMap<>();
     }
 

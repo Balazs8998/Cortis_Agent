@@ -31,7 +31,7 @@ public class OllamaClient implements LlmProvider {
         try {
 
             OllamaResponse response = client.post()
-                    .uri("/api/generate")
+                    .uri("/api/chat")
                     .body(request)
                     .retrieve()
                     .body(OllamaResponse.class);

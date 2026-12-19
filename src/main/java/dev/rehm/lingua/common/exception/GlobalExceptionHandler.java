@@ -165,7 +165,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ClientTimeoutException.class)
-    public ResponseEntity<ApiError> handleOllamaTimeoutException(ClientTimeoutException e){
+    public ResponseEntity<ApiError> handleClientTimeoutException(ClientTimeoutException e){
 
         log.error(
                 "ErrorId: {} | Code: {}",

@@ -17,7 +17,7 @@ public record LlmConversation(
                  conversation.role(),
                  conversation.toolName(),
                  conversation.content(),
-                 conversation.toolCalls().stream().map(LlmToolCallResponse::clientToolCallToLlm).toList()
+                 conversation.toolCalls()  == null ? null : conversation.toolCalls().stream().map(LlmToolCallResponse::clientToolCallToLlm).toList()
          );
     }
 }
