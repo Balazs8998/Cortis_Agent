@@ -1,7 +1,7 @@
 package dev.rehm.lingua.conversation;
 
-import dev.rehm.lingua.conversation.model.LlmMessage;
 
+import dev.rehm.lingua.core.dto.LlmMessage;
 
 import java.util.ArrayList;
 import java.util.List;

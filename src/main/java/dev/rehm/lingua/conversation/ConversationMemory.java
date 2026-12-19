@@ -1,49 +1,16 @@
 package dev.rehm.lingua.conversation;
 
-import dev.rehm.lingua.common.exception.classes.ConversationNotFoundException;
-import dev.rehm.lingua.conversation.model.LlmMessage;
-import org.springframework.stereotype.Component;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-
-@Component
 public class ConversationMemory {
 
-    private final Map<UUID, ConversationMessage> messageMap;
+    private final Map<UUID, ConversationMessage> conversationStore;
 
-    public ConversationMemory() {
-        this.messageMap = new ConcurrentHashMap<>();
+    public ConversationMemory(Map<UUID, ConversationMessage> conversationStore) {
+        this.conversationStore = new HashMap<>();
     }
 
-    public ConversationMessage getConversation(UUID uuid) {
-        ConversationMessage conversation = messageMap.get(uuid);
-
-        if (conversation == null) {
-            throw new ConversationNotFoundException(
-                    "getConversation",
-                    "conversationId",
-                    uuid
-            );
-        }
-        return conversation;
-    }
-
-    public void addNewChat(ConversationMessage message){
-        messageMap.put(message.getUuid(),message);
-    }
-
-    public void addMessageToChat(UUID uuid, List<LlmMessage> messages) {
-        getConversation(uuid).addMessages(messages);
-    }
-
-    public List<LlmMessage> getMessageList(UUID uuid) {
-        return getConversation(uuid).getMessages();
-    }
-
-    public int getMapSize(){
-       return this.messageMap.size();
-    }
 
 }

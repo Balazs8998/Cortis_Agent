@@ -1,11 +1,12 @@
 package dev.rehm.lingua.llm.ollama;
 
-
-import dev.rehm.lingua.llm.ollama.dto.request.OllamaChatRequest;
-import dev.rehm.lingua.llm.ollama.dto.response.OllamaChatResponse;
-import dev.rehm.lingua.common.exception.classes.OllamaTimeoutException;
-import dev.rehm.lingua.llm.client.ClientInterface;
-import org.springframework.beans.factory.annotation.Qualifier;
+import dev.rehm.lingua.common.exception.classes.ClientTimeoutException;
+import dev.rehm.lingua.common.exception.classes.UnexpectedNullValueException;
+import dev.rehm.lingua.core.contract.LlmProvider;
+import dev.rehm.lingua.core.dto.request.LlmRequest;
+import dev.rehm.lingua.core.dto.response.LlmResponse;
+import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequest;
+import dev.rehm.lingua.llm.ollama.dto.response.OllamaResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -13,40 +14,49 @@ import org.springframework.web.client.RestClient;
 import java.net.SocketTimeoutException;
 
 @Component
-public class OllamaClient implements ClientInterface<OllamaChatRequest, OllamaChatResponse> {
+public class OllamaClient implements LlmProvider {
 
     private final RestClient client;
 
-    public OllamaClient(
-            @Qualifier("ollamaRestClient") RestClient client
-    ) {
+    public OllamaClient(RestClient client) {
         this.client = client;
     }
 
-    public OllamaChatResponse sendMessageToClient(
-            OllamaChatRequest request) {
+
+    @Override
+    public LlmResponse sendRequest(LlmRequest llmRequest) {
+
+        OllamaRequest request = OllamaRequest.llmRequestToClient(llmRequest);
 
         try {
-            return client.post()
-                    .uri("/api/chat")
+
+            OllamaResponse response = client.post()
+                    .uri("/api/generate")
                     .body(request)
                     .retrieve()
-                    .body(OllamaChatResponse.class);
+                    .body(OllamaResponse.class);
 
-        } catch (ResourceAccessException e) {
-
-            if (e.getMostSpecificCause()
-                    instanceof SocketTimeoutException) {
-
-                throw new OllamaTimeoutException(
-                        "sendMessageToClient",
-                        "ollamaUrl",
-                        "ollama-api/chat"
+            if (response == null) {
+                throw new UnexpectedNullValueException(
+                        "sendRequest",
+                        "response",
+                        null,
+                        "The Ollama API returned an empty response.",
+                        "OLLAMA_EMPTY_RESPONSE"
                 );
             }
 
+            return  LlmResponse.clientResponseToLlm(response);
+        }catch (ResourceAccessException e){
+            if (e.getMostSpecificCause()
+                    instanceof SocketTimeoutException) {
+
+                throw new ClientTimeoutException(
+                        "sendMessageToClient",
+                        "Timeout"
+                );
+            }
             throw e;
         }
     }
-
 }
