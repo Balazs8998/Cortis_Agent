@@ -2,6 +2,7 @@ package dev.rehm.lingua.llm.ollama;
 
 import dev.rehm.lingua.common.exception.classes.ClientTimeoutException;
 import dev.rehm.lingua.common.exception.classes.UnexpectedNullValueException;
+import dev.rehm.lingua.common.exception.classes.UnexpectedValueException;
 import dev.rehm.lingua.core.contract.LlmProvider;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
@@ -36,18 +37,10 @@ public class OllamaClient implements LlmProvider {
                     .retrieve()
                     .body(OllamaResponse.class);
 
-            if (response == null) {
-                throw new UnexpectedNullValueException(
-                        "sendRequest",
-                        "response",
-                        null,
-                        "The Ollama API returned an empty response.",
-                        "OLLAMA_EMPTY_RESPONSE"
-                );
-            }
+            validateResponse(response);
 
-            return  LlmResponse.fromProviderResponse(response);
-        }catch (ResourceAccessException e){
+            return LlmResponse.fromProviderResponse(response);
+        } catch (ResourceAccessException e) {
             if (e.getMostSpecificCause()
                     instanceof SocketTimeoutException) {
 
@@ -58,6 +51,37 @@ public class OllamaClient implements LlmProvider {
                 );
             }
             throw e;
+        }
+    }
+
+    private void validateResponse(OllamaResponse response) {
+        if (response == null) {
+            throw new UnexpectedNullValueException(
+                    "validateResponse",
+                    "response",
+                    null,
+                    "The Ollama API returned an empty response.",
+                    "OLLAMA_EMPTY_RESPONSE"
+            );
+        }
+        if (response.message() == null) {
+            throw new UnexpectedNullValueException(
+                    "validateResponse",
+                    "response",
+                    null,
+                    "The Ollama API returned an empty message.",
+                    "OLLAMA_EMPTY_MESSAGE"
+            );
+        }
+        if ((response.message().role() == null
+                || !response.message().role().equalsIgnoreCase("assistant"))) {
+            throw new UnexpectedValueException(
+                    "validateResponse",
+                    "response",
+                    response.message().role(),
+                    "The Ollama API returned a message with an unexpected role.",
+                    "OLLAMA_UNEXPECTED_ROLE"
+            );
         }
     }
 }

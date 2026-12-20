@@ -53,7 +53,7 @@ public class RequestFactory {
     }
 
     private List<LlmToolRequest> addToolsToRequest() {
-        Map<String, AgentTool> toolRequestFunctionMap = Map.copyOf(toolRegistry.getToolregistry());
+        Map<String, AgentTool> toolRequestFunctionMap = toolRegistry.getToolregistry();
         List<LlmToolRequest> requestTools = new ArrayList<>();
 
         for (Map.Entry<String, AgentTool> entry : toolRequestFunctionMap.entrySet()) {

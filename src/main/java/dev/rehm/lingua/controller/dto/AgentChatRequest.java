@@ -17,7 +17,7 @@ public record AgentChatRequest(
                 message = "Message length must be between 1 and 10000 characters."
         )
         String message,
-
+        @NotBlank(message = "Model must not be null, empty, or blank.")
         String model,
         Boolean think
 ) {

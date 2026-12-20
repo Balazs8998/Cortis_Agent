@@ -112,14 +112,6 @@ public class ArgumentHandler {
             );
         }
 
-        if (argumentValue == null) {
-            return false;
-        }
-
-        if (expectedType.equalsIgnoreCase("number")) {
-            return argumentValue instanceof Number;
-        }
-
         return switch (expectedType.toLowerCase()) {
             case "number" -> argumentValue instanceof Number;
             case "integer" -> argumentValue instanceof Byte
