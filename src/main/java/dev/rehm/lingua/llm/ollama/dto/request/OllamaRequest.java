@@ -3,7 +3,7 @@ package dev.rehm.lingua.llm.ollama.dto.request;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
-import dev.rehm.lingua.llm.ollama.dto.OllamaConversation;
+import dev.rehm.lingua.llm.ollama.dto.OllamaMessage;
 import dev.rehm.lingua.llm.ollama.dto.request.tool.OllamaToolRequest;
 import jakarta.validation.constraints.NotEmpty;
 
@@ -14,7 +14,7 @@ import java.util.List;
 public record OllamaRequest(
         String model,
         @NotEmpty
-        List<OllamaConversation>messages,
+        List<OllamaMessage>messages,
         List<OllamaToolRequest> tools,
         String format,
         OllamaRequestOption options,
@@ -27,7 +27,7 @@ public record OllamaRequest(
         public static OllamaRequest fromLlmRequest(LlmRequest request){
                  return new OllamaRequest(
                         request.model(),
-                        request.messages() == null ? null : request.messages().stream().map(OllamaConversation::fromLlmConversation).toList(),
+                        request.messages() == null ? null : request.messages().stream().map(OllamaMessage::fromLlmConversation).toList(),
                         request.tools() == null ? null : request.tools().stream().map(OllamaToolRequest::fromLlmToolRequest).toList(),
                         request.format(),
                         request.options() == null ? null :  OllamaRequestOption.fromLlmOption(request.options()),

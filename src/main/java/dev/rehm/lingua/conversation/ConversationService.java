@@ -1,5 +1,5 @@
 package dev.rehm.lingua.conversation;
-import dev.rehm.lingua.core.dto.LlmConversation;
+import dev.rehm.lingua.core.dto.LlmMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,11 +23,11 @@ public class ConversationService {
         return conversationMessage.getUuid();
     }
 
-    public void saveConversationMessages(UUID uuid, List<LlmConversation> messageDtoList){
+    public void saveConversationMessages(UUID uuid, List<LlmMessage> messageDtoList){
         conversationMemory.addMessagesToConversation(uuid,messageDtoList);
     }
 
-    public List<LlmConversation> getConversationMessages(UUID uuid){
+    public List<LlmMessage> getConversationMessages(UUID uuid){
         return conversationMemory.getMessagesFromConversation(uuid);
     }
 

@@ -2,7 +2,7 @@ package dev.rehm.lingua.core.contract;
 
 public interface ProviderResponse {
     String model();
-    ProviderConversation message();
+    ProviderMessage message();
     boolean done();
     String doneReason();
     Integer evalCount();

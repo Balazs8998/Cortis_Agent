@@ -1,7 +1,7 @@
 package dev.rehm.lingua.conversation;
 
 import dev.rehm.lingua.common.exception.classes.ConversationNotFoundException;
-import dev.rehm.lingua.core.dto.LlmConversation;
+import dev.rehm.lingua.core.dto.LlmMessage;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -35,11 +35,11 @@ public class ConversationMemory {
         conversationStore.put(message.getUuid(),message);
     }
 
-    public void addMessagesToConversation(UUID uuid, List<LlmConversation> messages) {
+    public void addMessagesToConversation(UUID uuid, List<LlmMessage> messages) {
         getConversation(uuid).addMessages(messages);
     }
 
-    public List<LlmConversation> getMessagesFromConversation(UUID uuid) {
+    public List<LlmMessage> getMessagesFromConversation(UUID uuid) {
         return getConversation(uuid).getMessages();
     }
 

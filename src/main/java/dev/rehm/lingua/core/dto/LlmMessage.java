@@ -1,19 +1,20 @@
 package dev.rehm.lingua.core.dto;
 
-import dev.rehm.lingua.core.contract.ProviderConversation;
+import dev.rehm.lingua.core.contract.ProviderMessage;
 import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.llm.Role;
 
 import java.util.List;
 
-public record LlmConversation(
-        String role,
+public record LlmMessage(
+        Role role,
         String toolName,
         String content,
         List<LlmToolCallResponse> toolCalls
-) implements  ProviderConversation{
+) implements ProviderMessage {
 
-    public static  LlmConversation fromProviderConversation(ProviderConversation conversation){
-         return new LlmConversation(
+    public static LlmMessage fromProviderConversation(ProviderMessage conversation){
+         return new LlmMessage(
                  conversation.role(),
                  conversation.toolName(),
                  conversation.content(),

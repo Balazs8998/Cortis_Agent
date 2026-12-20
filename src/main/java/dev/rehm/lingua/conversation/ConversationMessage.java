@@ -1,7 +1,7 @@
 package dev.rehm.lingua.conversation;
 
 
-import dev.rehm.lingua.core.dto.LlmConversation;
+import dev.rehm.lingua.core.dto.LlmMessage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 public class ConversationMessage {
 
     private final UUID uuid;
-    private final List<LlmConversation> messages;
+    private final List<LlmMessage> messages;
     private final ReentrantLock executionLock = new ReentrantLock();
 
     public ConversationMessage() {
@@ -32,11 +32,11 @@ public class ConversationMessage {
     }
 
 
-    public synchronized void addMessages(List<LlmConversation> message){
+    public synchronized void addMessages(List<LlmMessage> message){
         this.messages.addAll(message);
     }
 
-    public synchronized List<LlmConversation> getMessages() {
+    public synchronized List<LlmMessage> getMessages() {
         return List.copyOf(messages);
     }
 

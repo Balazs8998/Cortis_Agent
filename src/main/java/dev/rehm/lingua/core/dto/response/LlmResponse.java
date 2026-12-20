@@ -2,12 +2,12 @@ package dev.rehm.lingua.core.dto.response;
 
 
 import dev.rehm.lingua.core.contract.ProviderResponse;
-import dev.rehm.lingua.core.dto.LlmConversation;
+import dev.rehm.lingua.core.dto.LlmMessage;
 
 
 public record LlmResponse(
         String model,
-        LlmConversation message,
+        LlmMessage message,
         boolean done,
         String doneReason,
         Integer evalCount,
@@ -17,7 +17,7 @@ public record LlmResponse(
     public static LlmResponse fromProviderResponse(ProviderResponse response) {
          return new LlmResponse(
                  response.model(),
-                 LlmConversation.fromProviderConversation(response.message()),
+                 LlmMessage.fromProviderConversation(response.message()),
                  response.done(),
                  response.doneReason(),
                  response.evalCount(),

@@ -2,24 +2,25 @@ package dev.rehm.lingua.llm.ollama.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.rehm.lingua.core.contract.ProviderConversation;
+import dev.rehm.lingua.core.contract.ProviderMessage;
+import dev.rehm.lingua.llm.Role;
 import dev.rehm.lingua.llm.ollama.dto.response.tool.OllamaToolCallResponse;
 
 import java.util.List;
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record OllamaConversation(
-            String role,
+    public record OllamaMessage(
+            Role role,
             @JsonProperty("tool_name")
             String toolName,
             String content,
             @JsonProperty("tool_calls")
             List<OllamaToolCallResponse> toolCalls
 
-    ) implements ProviderConversation {
+    ) implements ProviderMessage {
 
-         public static OllamaConversation fromLlmConversation(ProviderConversation response){
-                 return new OllamaConversation(
+         public static OllamaMessage fromLlmConversation(ProviderMessage response){
+                 return new OllamaMessage(
                          response.role(),
                          response.toolName(),
                          response.content(),
