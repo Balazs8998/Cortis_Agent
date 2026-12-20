@@ -12,14 +12,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class ConversationMemory {
 
-    private final Map<UUID, ConversationMessage> conversationStore;
+    private final Map<UUID, Conversation> conversationStore;
 
     public ConversationMemory() {
         this.conversationStore = new ConcurrentHashMap<>();
     }
 
-    public ConversationMessage getConversation(UUID uuid) {
-        ConversationMessage conversation = conversationStore.get(uuid);
+    public Conversation getConversation(UUID uuid) {
+        Conversation conversation = conversationStore.get(uuid);
 
         if (conversation == null) {
             throw new ConversationNotFoundException(
@@ -31,7 +31,7 @@ public class ConversationMemory {
         return conversation;
     }
 
-    public void addNewConversation(ConversationMessage message){
+    public void addNewConversation(Conversation message){
         conversationStore.put(message.getUuid(),message);
     }
 

@@ -9,13 +9,13 @@ import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
-public class ConversationMessage {
+public class Conversation {
 
     private final UUID uuid;
     private final List<LlmMessage> messages;
     private final ReentrantLock executionLock = new ReentrantLock();
 
-    public ConversationMessage() {
+    public Conversation() {
         this.uuid = UUID.randomUUID();
         this.messages = new ArrayList<>();
     }

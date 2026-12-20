@@ -7,7 +7,7 @@ import dev.rehm.lingua.llm.Role;
 import java.util.List;
 
 public record LlmMessage(
-        Role role,
+        String role,
         String toolName,
         String content,
         List<LlmToolCallResponse> toolCalls
@@ -15,7 +15,7 @@ public record LlmMessage(
 
     public static LlmMessage fromProviderConversation(ProviderMessage conversation){
          return new LlmMessage(
-                 conversation.role(),
+                 conversation.role().toLowerCase(),
                  conversation.toolName(),
                  conversation.content(),
                  conversation.toolCalls() == null ? null :  conversation.toolCalls().stream().map(LlmToolCallResponse::fromProviderToolCall).toList()

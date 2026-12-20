@@ -6,27 +6,26 @@ import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
 import dev.rehm.lingua.llm.Role;
 
 import java.util.List;
+import java.util.Locale;
 
 public class MessageFactory {
 
     public static LlmMessage  createUserMessage(String content) {
-        return new LlmMessage(Role.USER,null, content, null);
+        return new LlmMessage(Role.USER.name().toLowerCase(Locale.ROOT),null, content, null);
     }
 
-    public static  LlmMessage createToolMessageWithoutToolCall(String toolName, Object result) {
+    public static  LlmMessage createToolMessage(String toolName, Object result) {
         String json = JsonMapperUtil.toJson(result);
 
-        return new LlmMessage(Role.TOOL, toolName, json, null);
+        return new LlmMessage(Role.TOOL.name().toLowerCase(Locale.ROOT), toolName, json, null);
     }
 
-    public static  LlmMessage createToolMessageWithToolCall(String toolName, Object result,List<LlmToolCallResponse> toolcalls) {
-        String json = JsonMapperUtil.toJson(result);
-
-        return new LlmMessage(Role.TOOL, toolName, json, toolcalls);
+    public static LlmMessage createAssistantMessage(String content, List< LlmToolCallResponse> toolCalls){
+        return new LlmMessage(Role.ASSISTANT.name().toLowerCase(Locale.ROOT),null, content, toolCalls);
     }
 
     public static LlmMessage  createSystemMessage(String content) {
-        return new LlmMessage(Role.SYSTEM,null, content, null);
+        return new LlmMessage(Role.SYSTEM.name().toLowerCase(Locale.ROOT),null, content, null);
     }
 
 

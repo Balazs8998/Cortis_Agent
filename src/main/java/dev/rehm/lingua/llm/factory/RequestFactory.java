@@ -18,15 +18,15 @@ public class RequestFactory {
 
 
     private final ToolRegistry toolRegistry;
-    private final LlmMessage systemMessage;
+
 
     public RequestFactory( ToolRegistry toolRegistry) {
         this.toolRegistry = toolRegistry;
-        this.systemMessage = MessageFactory.createSystemMessage(PromptFactory.buildSystemPrompt());
     }
 
 
     public LlmRequest createRequestWithoutTool(List<LlmMessage> messages, LlmProfile llmProfile) {
+        LlmMessage systemMessage = MessageFactory.createSystemMessage(PromptFactory.buildSystemPrompt());
 
         List<LlmMessage> messageDtos = new ArrayList<>();
         messageDtos.add(systemMessage);

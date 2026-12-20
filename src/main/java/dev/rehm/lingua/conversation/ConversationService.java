@@ -18,7 +18,7 @@ public class ConversationService {
 
 
     public UUID openNewConversation(){
-        ConversationMessage conversationMessage = new ConversationMessage();
+        Conversation conversationMessage = new Conversation();
         conversationMemory.addNewConversation(conversationMessage);
         return conversationMessage.getUuid();
     }
