@@ -15,6 +15,8 @@ public record LlmTelemetryCall(
         Long promptEvalDurationMs,
         Long generationDurationMs,
         Long localDurationMs,
+        Long loadDurationMs,
+        Long totalDurationMs,
         LlmTelemetryCost cost
 
 ) {

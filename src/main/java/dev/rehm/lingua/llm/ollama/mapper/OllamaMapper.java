@@ -46,11 +46,11 @@ public class OllamaMapper {
                 OllamaMapper.fromProviderConversation(response.message()),
                 response.done(),
                 response.doneReason(),
-                response.evalCount(),
                 response.promptEvalCount(),
+                response.evalCount(),
+                nanosToMillis(response.promptEvalDuration()),
                 nanosToMillis(response.evalDuration()),
                 nanosToMillis(response.loadDuration()),
-                nanosToMillis(response.promptEvalDuration()),
                 nanosToMillis(response.totalDuration())
         );
     }

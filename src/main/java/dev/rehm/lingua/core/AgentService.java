@@ -22,6 +22,7 @@ import dev.rehm.lingua.tool.execution.ToolExecutionStatus;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
@@ -114,6 +115,7 @@ public class AgentService {
 
         Instant startedAt = Instant.now();
         LlmResponse llmResponse = llmProvider.sendRequest(llmRequest);
+        Instant endedAt = Instant.now();
 
         boolean emptyResponse = !hasContent(llmResponse)
                 && !hasToolCalling(llmResponse);
@@ -126,6 +128,7 @@ public class AgentService {
                 llmResponse,
                 LlmProviderName.OLLAMA,
                 startedAt,
+                endedAt,
                 LlmTelemetryKind.INITIAL,
                 status
         );
@@ -151,13 +154,14 @@ public class AgentService {
                         "or do both when appropriate. Do not return an empty response."
         ));
 
-        Instant now = Instant.now();
+        Instant startedAt = Instant.now();
         LlmResponse llmResponse = llmProvider.sendRequest(
                 requestFactory.createRequestWithTool(
                         messages,
                         context.getLlmProfiles().agentProfile()
                 )
         );
+        Instant  endedAt = Instant.now();
 
         boolean emptyResponse = !hasContent(llmResponse)
                 && !hasToolCalling(llmResponse);
@@ -169,7 +173,8 @@ public class AgentService {
         LlmTelemetryCall call = makeCall(
                 llmResponse,
                 LlmProviderName.OLLAMA,
-                now,
+                startedAt,
+                endedAt,
                 LlmTelemetryKind.RETRY,
                 status
         );
@@ -206,13 +211,15 @@ public class AgentService {
 
         llmRequest.messages().add(errorMessage);
 
-        Instant now = Instant.now();
+        Instant startedAt = Instant.now();
         context.setResponse(llmProvider.sendRequest(llmRequest));
+        Instant endeAt = Instant.now();
 
         LlmTelemetryCall call = makeCall(
                 context.getResponse(),
                 LlmProviderName.OLLAMA,
-                now,
+                startedAt,
+                endeAt,
                 LlmTelemetryKind.FINALIZATION,
                 LlmTelemetryStatus.SUCCESS
         );
@@ -231,7 +238,8 @@ public class AgentService {
 
     private LlmTelemetryCall makeCall(LlmResponse llmResponse,
                                       LlmProviderName providerName,
-                                      Instant now,
+                                      Instant startedAt,
+                                      Instant endedAt,
                                       LlmTelemetryKind kind,
                                       LlmTelemetryStatus status
     ){
@@ -240,18 +248,23 @@ public class AgentService {
                 LlmTelemetryCurrency.EUR
 
         );
+
+        Long localDurationMs =  Duration.between(startedAt, endedAt).toMillis();
+
         return new LlmTelemetryCall(
                 kind,
                 providerName.name(),
                 llmResponse.model(),
                 status,
                 llmResponse.doneReason(),
-                now,
+                startedAt,
                 llmResponse.inputTokens(),
                 llmResponse.outputTokens(),
                 llmResponse.promptEvalDurationMs(),
                 llmResponse.generationDurationMs(),
+                localDurationMs,
                 llmResponse.loadDurationMs(),
+                llmResponse.totalDurationMs(),
                 cost
         );
 
