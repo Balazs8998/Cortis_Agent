@@ -23,7 +23,12 @@ public class AgentExecutionBudget {
     }
 
 
-    public void loopStep() {
+
+    public boolean isIterationLimitReached(){
+        return remainingIterations <= 0;
+    }
+
+    public void decrementRemainingIterations() {
 
         if (remainingIterations <= 0) {
             throw new IterationValueException(

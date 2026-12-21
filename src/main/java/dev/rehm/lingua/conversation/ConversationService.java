@@ -23,7 +23,7 @@ public class ConversationService {
         return conversationMessage.getUuid();
     }
 
-    public void saveConversationMessages(UUID uuid, List<LlmMessage> messageDtoList){
+    public void savePendingMessages(UUID uuid, List<LlmMessage> messageDtoList){
         conversationMemory.addMessagesToConversation(uuid,messageDtoList);
     }
 

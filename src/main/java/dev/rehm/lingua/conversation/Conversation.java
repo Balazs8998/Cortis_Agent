@@ -31,13 +31,26 @@ public class Conversation {
         }
     }
 
+    public void executeSerialized(Runnable action){
 
-    public synchronized void addMessages(List<LlmMessage> message){
-        this.messages.addAll(message);
+        executionLock.lock();
+
+        try {
+             action.run();
+        }finally {
+            executionLock.unlock();
+        }
     }
 
-    public synchronized List<LlmMessage> getMessages() {
-        return List.copyOf(messages);
+
+    public void addMessages(List<LlmMessage> message){
+        executeSerialized(() -> { messages.addAll(message);
+        });
+
+    }
+
+    public List<LlmMessage> getMessages() {
+       return executeSerialized( () -> List.copyOf(messages));
     }
 
     public UUID getUuid() {

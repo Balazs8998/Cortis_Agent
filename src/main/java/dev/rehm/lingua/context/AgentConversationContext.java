@@ -12,7 +12,11 @@ public class AgentConversationContext {
     private final List<LlmMessage> committedHistory =
             new ArrayList<>();
 
-    public List<LlmMessage> getMessagesForLlm() {
+    public AgentConversationContext(List<LlmMessage> messageHistory) {
+        this.committedHistory.addAll(messageHistory);
+    }
+
+    public List<LlmMessage> getAllMessages() {
 
         List<LlmMessage> messagesForLlm =
                 new ArrayList<>(committedHistory);
@@ -20,10 +24,6 @@ public class AgentConversationContext {
         messagesForLlm.addAll(pendingMessages);
 
         return messagesForLlm;
-    }
-
-    public void initializeCommittedHistory(List<LlmMessage> messageHistory){
-        this.committedHistory.addAll(messageHistory);
     }
 
     public void addPendingMessage(LlmMessage message) {

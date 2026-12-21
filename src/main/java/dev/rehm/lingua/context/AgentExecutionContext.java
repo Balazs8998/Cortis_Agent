@@ -20,9 +20,9 @@ public class AgentExecutionContext {
     private final AgentConversationContext conversationContext;
 
 
-    public AgentExecutionContext(UUID uuid, LlmMessage message, AgentExecutionBudget budget,
+    public AgentExecutionContext(UUID uuid, LlmMessage message,List<LlmMessage> messagesHistory, AgentExecutionBudget budget,
                                  LlmProfiles llmProfiles) {
-        this.conversationContext = new AgentConversationContext();
+        this.conversationContext = new AgentConversationContext(messagesHistory);
         this.uuid = uuid;
         this.llmProfiles = llmProfiles;
         this.agentExecutionBudget = budget;
@@ -31,12 +31,8 @@ public class AgentExecutionContext {
         this.conversationContext.addPendingMessage(message);
     }
 
-    public List<LlmMessage> getMessagesForLlm() {
-        return this.conversationContext.getMessagesForLlm();
-    }
-
-    public void initializeCommittedHistory(List<LlmMessage> messageHistory){
-        this.conversationContext.initializeCommittedHistory(messageHistory);
+    public List<LlmMessage> getAllMessages() {
+        return this.conversationContext.getAllMessages();
     }
 
     public void addPendingMessage(LlmMessage message) {
