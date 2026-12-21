@@ -15,7 +15,9 @@ export interface LlmCallTelemetry {
   inputTokens?: number | null;
   outputTokens?: number | null;
   /** Measured elapsed time for this provider call, in milliseconds. */
+  localDurationMs?: number | null;
   durationMs?: number | null;
+  totalDurationMs?: number | null;
   promptEvalDurationMs?: number | null;
   generationDurationMs?: number | null;
   loadDurationMs?: number | null;
@@ -25,15 +27,10 @@ export interface LlmCallTelemetry {
 
 export interface TelemetryResponse {
   llmTelemetry?: LlmExecutionTelemetry | null;
-  evalCount?: number | null;
-  promptEvalCount?: number | null;
-  /** Legacy Ollama generation duration, in nanoseconds. */
-  evalDuration?: number | null;
-  doneReason?: string | null;
 }
 
 export interface TelemetryView {
-  scope: 'run' | 'partial' | 'last-response' | 'unavailable';
+  scope: 'run' | 'partial' | 'unavailable';
   calls: LlmCallTelemetry[];
   callCount: number | null;
   retryCount: number | null;
@@ -73,58 +70,29 @@ export function tokensPerSecond(call: LlmCallTelemetry): number | null {
   return tokens === null || duration === null || duration === 0 ? null : (tokens * 1000) / duration;
 }
 
-export function summarizeTelemetry(
-  response?: TelemetryResponse,
-  requestedModel?: string,
-): TelemetryView {
+export function summarizeTelemetry(response?: TelemetryResponse): TelemetryView {
   const telemetry = response?.llmTelemetry;
-  const legacy =
-    response &&
-    [response.promptEvalCount, response.evalCount, response.evalDuration].some(
-      (value) => metric(value) !== null,
-    );
-  const scope =
-    telemetry && Array.isArray(telemetry.calls)
-      ? telemetry.complete === true
-        ? 'run'
-        : 'partial'
-      : legacy
-        ? 'last-response'
-        : 'unavailable';
-  const calls: LlmCallTelemetry[] =
-    scope === 'run' || scope === 'partial'
-      ? telemetry!.calls
-      : scope === 'last-response'
-        ? [
-            {
-              kind: 'FINALIZATION',
-              model: requestedModel,
-              inputTokens: response?.promptEvalCount,
-              outputTokens: response?.evalCount,
-              generationDurationMs:
-                metric(response?.evalDuration) === null
-                  ? null
-                  : response!.evalDuration! / 1_000_000,
-              doneReason: response?.doneReason,
-            },
-          ]
-        : [];
+  const available = Array.isArray(telemetry?.calls);
+  const scope = !available ? 'unavailable' : telemetry?.complete === true ? 'run' : 'partial';
+  const calls = available
+    ? telemetry!.calls.map((call) => ({
+        ...call,
+        durationMs: call.localDurationMs ?? call.durationMs,
+      }))
+    : [];
   const hasData = scope === 'run' || calls.length > 0;
   const inputTokens = hasData ? sum(calls, (c) => c.inputTokens) : null;
   const outputTokens = hasData ? sum(calls, (c) => c.outputTokens) : null;
   const currency = calls[0]?.cost?.currency;
   const costAmount =
-    scope !== 'last-response' && currency && calls.every((c) => c.cost?.currency === currency)
+    currency && calls.every((c) => c.cost?.currency === currency)
       ? sum(calls, (c) => c.cost?.amount)
       : null;
   return {
     scope,
     calls,
-    callCount: scope === 'run' || scope === 'partial' ? calls.length : null,
-    retryCount:
-      scope === 'run' || scope === 'partial'
-        ? calls.filter((c) => c.kind === 'RETRY').length
-        : null,
+    callCount: available ? calls.length : null,
+    retryCount: available ? calls.filter((c) => c.kind === 'RETRY').length : null,
     inputTokens,
     outputTokens,
     totalTokens: tokenTotal(inputTokens, outputTokens),

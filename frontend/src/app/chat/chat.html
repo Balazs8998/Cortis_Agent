@@ -208,7 +208,7 @@
                 </div>
                 <div>
                   <dt>Modell lezárási oka</dt>
-                  <dd>{{ run.response?.doneReason ?? '—' }}</dd>
+                  <dd>{{ finalDoneReason(run.response) ?? '—' }}</dd>
                 </div>
                 <div>
                   <dt>Beszélgetés</dt>
@@ -291,7 +291,6 @@
           @case ('LLM Usage') {
             <app-llm-telemetry-panel
               [response]="selected()?.response"
-              [requestedModel]="selected()?.request?.model"
               [running]="selected()?.status === 'Running'"
             />
           }
@@ -299,7 +298,6 @@
             <app-llm-telemetry-panel
               mode="timeline"
               [response]="selected()?.response"
-              [requestedModel]="selected()?.request?.model"
               [running]="selected()?.status === 'Running'"
             />
             <div class="section-label spaced">HTTP REQUEST HISTORY</div>

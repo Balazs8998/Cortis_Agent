@@ -15,7 +15,6 @@ export interface ChatRequest {
 export interface ChatResponse extends TelemetryResponse {
   conversationId?: string;
   agentResponseIssues?: string[] | null;
-  doneReason?: string | null;
   message: string;
   remainingToolCalls: number;
   remainingIterations: number;

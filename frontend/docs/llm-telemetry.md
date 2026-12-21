@@ -1,8 +1,9 @@
-# LLM telemetry UI – backend contract proposal
+# AgentChatResponse telemetry
 
-Existing `POST /api/agent/chat` requests and response fields are unchanged. Add
-an optional `llmTelemetry` object to the existing response when the backend
-collector is ready. This is a proposed wire contract, not a backend implementation.
+The Inspector reads the following part of POST /api/agent/chat responses.
+Only llmTelemetry.calls supplies LLM metrics. Overview uses the last recorded
+doneReason only for complete telemetry. Agent-level issues remain available
+independently through agentResponseIssues.
 
 ```json
 {
@@ -18,7 +19,7 @@ collector is ready. This is a proposed wire contract, not a backend implementati
         "startedAt": "2026-12-21T10:00:00Z",
         "inputTokens": 100,
         "outputTokens": 0,
-        "durationMs": 850,
+        "localDurationMs": 850,
         "promptEvalDurationMs": 350,
         "generationDurationMs": 400,
         "loadDurationMs": 0,
@@ -33,7 +34,7 @@ collector is ready. This is a proposed wire contract, not a backend implementati
         "startedAt": "2026-12-21T10:00:00.850Z",
         "inputTokens": 137,
         "outputTokens": 63,
-        "durationMs": 2150,
+        "localDurationMs": 2150,
         "promptEvalDurationMs": 400,
         "generationDurationMs": 1600,
         "loadDurationMs": 0,
@@ -51,7 +52,9 @@ collector is ready. This is a proposed wire contract, not a backend implementati
 - `complete` indicates that the list includes every attempt for this execution.
   False means the UI labels the data as partial.
 - All timing fields in the telemetry object are milliseconds, including fractional
-  milliseconds; `durationMs` is measured elapsed time for one provider call.
+  milliseconds. The UI accepts localDurationMs (or durationMs) for elapsed call
+  time and displays optional totalDurationMs separately as provider time.
+  Missing elapsed time is shown as a dash; individual phases remain visible.
   `startedAt` is optional ISO-8601 UTC. Leave unknown fields null or absent.
 - Token counts must be actual provider-reported usage, not estimates. Thinking
   tokens can be included in output depending on the provider's reported semantics.
@@ -61,9 +64,7 @@ collector is ready. This is a proposed wire contract, not a backend implementati
 - UI computes sums from call records, and generation speed from output tokens /
   generation seconds. A missing input anywhere makes that metric's total unknown.
   Total LLM time is the sum of call durations, not HTTP wall-clock duration.
-- With no `llmTelemetry`, the UI uses existing `promptEvalCount`, `evalCount`
-  and `evalDuration` (legacy nanoseconds) as **last-response-only** metrics.
-  It cannot infer an iteration count, retry count, total duration, or cost.
+- Missing telemetry shows an unavailable state. No synthetic calls are created.
 - Failed HTTP calls currently have no telemetry unless they return the normal
   response structure; streaming and real-time events are not part of this change.
 

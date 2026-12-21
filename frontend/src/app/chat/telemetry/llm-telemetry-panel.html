@@ -18,21 +18,10 @@
     <div class="heading">
       <h2>{{ mode() === 'usage' ? 'LLM usage' : 'Execution trace' }}</h2>
       <span class="scope" [class.partial]="v.scope !== 'run'">
-        {{
-          v.scope === 'run'
-            ? 'Full execution'
-            : v.scope === 'partial'
-              ? 'Partial telemetry'
-              : 'Last response only'
-        }}
+        {{ v.scope === 'run' ? 'Full execution' : 'Partial telemetry' }}
       </span>
     </div>
-    @if (v.scope === 'last-response') {
-      <p class="hint">
-        A jelenlegi API csak az utolsó modellválasz adatait adja vissza. A teljes futás
-        tokenhasználata és hívásszáma nem ismert.
-      </p>
-    } @else if (v.scope === 'partial') {
+    @if (v.scope === 'partial') {
       <p class="hint">
         Részleges telemetria: az összesítés csak a visszakapott hívásokra vonatkozik.
       </p>
@@ -90,9 +79,7 @@
       }
       <div class="subheading">
         LLM calls
-        <span>{{
-          v.scope === 'last-response' ? 'Legacy response' : v.calls.length + ' records'
-        }}</span>
+        <span>{{ v.calls.length + ' records' }}</span>
       </div>
       <div class="table-wrap">
         <table>
@@ -109,9 +96,7 @@
             @for (call of v.calls; track $index) {
               <tr>
                 <td [class.retry]="call.kind === 'RETRY'">
-                  @if (v.scope !== 'last-response') {
-                    <span class="index">{{ $index + 1 }}</span>
-                  }
+                  <span class="index">{{ $index + 1 }}</span>
                   {{ callLabel(call) }}
                 </td>
                 <td>{{ number(call.inputTokens) }}</td>
@@ -157,12 +142,7 @@
                   statusLabel(call)
                 }}</span></span
               >
-              <strong
-                >{{ callLabel(call) }}
-                @if (v.scope !== 'last-response') {
-                  · Call {{ $index + 1 }}
-                }
-              </strong>
+              <strong>{{ callLabel(call) }} · Call {{ $index + 1 }} </strong>
               <span class="node-info"
                 >{{ number(call.inputTokens) }} in / {{ number(call.outputTokens) }} out ·
                 {{ duration(call.durationMs) }}</span
@@ -176,9 +156,7 @@
           <div class="call-details">
             <h3>
               {{ callLabel(call) }}
-              @if (v.scope !== 'last-response') {
-                · Call {{ selectedIndex() + 1 }}
-              }
+              · Call {{ selectedIndex() + 1 }}
             </h3>
             <dl class="call-meta">
               <div>
@@ -186,7 +164,7 @@
                 <dd>{{ call.provider ?? '—' }}</dd>
               </div>
               <div>
-                <dt>{{ v.scope === 'last-response' ? 'Requested model' : 'Model' }}</dt>
+                <dt>Model</dt>
                 <dd>{{ call.model ?? '—' }}</dd>
               </div>
               <div>
@@ -221,6 +199,11 @@
                 </strong>
               </div>
             </div>
+            @if (call.totalDurationMs != null) {
+              <div class="subheading">
+                Provider time <span>{{ duration(call.totalDurationMs) }}</span>
+              </div>
+            }
             <div class="subheading">
               Duration breakdown <span>{{ duration(call.durationMs) }}</span>
             </div>

@@ -18,10 +18,9 @@ import {
 })
 export class LlmTelemetryPanel {
   readonly response = input<TelemetryResponse>();
-  readonly requestedModel = input<string>();
   readonly mode = input<'usage' | 'timeline'>('usage');
   readonly running = input(false);
-  readonly view = computed(() => summarizeTelemetry(this.response(), this.requestedModel()));
+  readonly view = computed(() => summarizeTelemetry(this.response()));
   readonly selectedIndex = linkedSignal(() => Math.max(0, this.view().calls.length - 1));
   readonly active = computed(() => this.view().calls[this.selectedIndex()]);
   readonly segments = computed(() => (this.active() ? durationSegments(this.active()!) : []));
@@ -60,7 +59,6 @@ export class LlmTelemetryPanel {
   }
 
   callLabel(call: LlmCallTelemetry): string {
-    if (this.view().scope === 'last-response') return 'Last response';
     switch (call.kind) {
       case 'INITIAL':
         return 'Initial request';

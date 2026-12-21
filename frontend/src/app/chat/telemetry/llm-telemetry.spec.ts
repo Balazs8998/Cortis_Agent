@@ -49,21 +49,39 @@ describe('LLM telemetry', () => {
     );
   });
 
-  it('does not present legacy final-response data as an execution total', () => {
+  it('keeps millisecond measurements and separates provider and local durations', () => {
     const view = summarizeTelemetry({
-      promptEvalCount: 100,
-      evalCount: 25,
-      evalDuration: 500_000_000,
+      llmTelemetry: {
+        complete: true,
+        calls: [
+          {
+            kind: 'INITIAL',
+            inputTokens: 100,
+            outputTokens: 25,
+            generationDurationMs: 500,
+            localDurationMs: 800,
+            totalDurationMs: 750,
+          },
+        ],
+      },
     });
-    expect(view).toMatchObject({
-      scope: 'last-response',
-      callCount: null,
-      retryCount: null,
-      totalTokens: 125,
-      durationMs: null,
-      cost: null,
-    });
+    expect(view.durationMs).toBe(800);
+    expect(view.calls[0].totalDurationMs).toBe(750);
     expect(tokensPerSecond(view.calls[0])).toBe(50);
+  });
+
+  it('ignores obsolete top-level measurements', () => {
+    const response = {
+      llmTelemetry: null,
+      evalCount: 25,
+      promptEvalCount: 100,
+      evalDuration: 500000000,
+    };
+    expect(summarizeTelemetry(response)).toMatchObject({
+      scope: 'unavailable',
+      calls: [],
+      totalTokens: null,
+    });
   });
 
   it('does not invent missing token counts, durations or costs', () => {

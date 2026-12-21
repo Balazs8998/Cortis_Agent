@@ -186,10 +186,14 @@ export class Chat implements AfterViewInit {
     if (model === 'gpt-oss:20b') return think ? 'Erős gondolkodás · high' : 'Normál · low';
     return think ? 'Erős gondolkodás · bekapcsolva' : 'Normál · kikapcsolva';
   }
+  finalDoneReason(response?: ChatResponse): string | null {
+    const telemetry = response?.llmTelemetry;
+    return telemetry?.complete ? (telemetry.calls?.at(-1)?.doneReason ?? null) : null;
+  }
   responseIssues(response?: ChatResponse): string[] {
     if (!response) return [];
     const issues = new Set(response.agentResponseIssues ?? []);
-    if (response.doneReason === 'length') issues.add('MODEL_OUTPUT_TRUNCATED');
+    if (this.finalDoneReason(response) === 'length') issues.add('MODEL_OUTPUT_TRUNCATED');
     if (!response.message?.trim()) issues.add('MODEL_RESPONSE_EMPTY');
     return [...issues];
   }
