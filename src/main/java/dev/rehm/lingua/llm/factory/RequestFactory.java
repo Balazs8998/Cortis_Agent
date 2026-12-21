@@ -4,7 +4,7 @@ import dev.rehm.lingua.core.dto.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmOption;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.request.LlmToolRequest;
-import dev.rehm.lingua.llm.LlmProfile;
+import dev.rehm.lingua.llm.profile.LlmProfile;
 import dev.rehm.lingua.tool.AgentTool;
 import dev.rehm.lingua.tool.ToolRegistry;
 import org.springframework.stereotype.Component;

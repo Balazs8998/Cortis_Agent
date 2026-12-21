@@ -1,4 +1,4 @@
-package dev.rehm.lingua.llm;
+package dev.rehm.lingua.llm.profile;
 
 public record LlmProfiles(
         LlmProfile agentProfile,

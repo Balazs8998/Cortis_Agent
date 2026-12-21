@@ -3,6 +3,7 @@ package dev.rehm.lingua.controller.dto;
 
 import dev.rehm.lingua.core.execution.AgentResponseIssue;
 import dev.rehm.lingua.core.execution.AgentTerminationReason;
+import dev.rehm.lingua.llm.telemetry.LlmTelemetry;
 import dev.rehm.lingua.tool.execution.ToolExecutionResult;
 
 import java.util.List;
@@ -20,9 +21,6 @@ public record AgentChatResponse(
         int failed,
         AgentTerminationReason agentTerminationReason,
         Set<AgentResponseIssue> agentResponseIssues,
-        String doneReason,
-        Integer evalCount,
-        Long promptEvalCount,
-        Long evalDuration
+        LlmTelemetry llmTelemetry
 ) {
 }

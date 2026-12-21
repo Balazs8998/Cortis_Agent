@@ -1,6 +1,7 @@
 package dev.rehm.lingua.core.execution;
 
 import dev.rehm.lingua.core.dto.response.LlmResponse;
+import dev.rehm.lingua.llm.telemetry.LlmTelemetry;
 import dev.rehm.lingua.tool.execution.ToolExecutionResult;
 
 import java.util.List;
@@ -16,7 +17,8 @@ public record AgentExecutionResult(
         int successful,
         int failed,
         AgentTerminationReason agentTerminationReason,
-        Set<AgentResponseIssue> agentResponseIssues
+        Set<AgentResponseIssue> agentResponseIssues,
+        LlmTelemetry llmTelemetry
 
 
 ) {

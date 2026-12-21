@@ -1,24 +1,28 @@
 package dev.rehm.lingua.core;
 
 import dev.rehm.lingua.common.exception.classes.AgentEmptyFinalResponseException;
+import dev.rehm.lingua.common.exception.classes.AgentEmptyResponseException;
 import dev.rehm.lingua.common.exception.classes.AgentUnexpectedFinalToolCallsException;
-import dev.rehm.lingua.context.AgentExecutionContext;
+import dev.rehm.lingua.core.context.AgentExecutionContext;
 import dev.rehm.lingua.controller.dto.AgentChatRequest;
 import dev.rehm.lingua.conversation.ConversationService;
-import dev.rehm.lingua.core.contract.LlmProvider;
 import dev.rehm.lingua.core.dto.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
+import dev.rehm.lingua.core.execution.AgentExecutionBudget;
 import dev.rehm.lingua.core.execution.AgentExecutionResult;
 import dev.rehm.lingua.core.execution.AgentResponseIssue;
 import dev.rehm.lingua.core.execution.AgentTerminationReason;
-import dev.rehm.lingua.llm.LlmProfileService;
+import dev.rehm.lingua.llm.profile.LlmProfileService;
 import dev.rehm.lingua.llm.factory.MessageFactory;
 import dev.rehm.lingua.llm.factory.RequestFactory;
+import dev.rehm.lingua.llm.telemetry.*;
 import dev.rehm.lingua.tool.execution.ToolExecutionResult;
 import dev.rehm.lingua.tool.execution.ToolExecutionStatus;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -55,6 +59,7 @@ public class AgentService {
 
         AgentExecutionContext context = initializeExecutionContext(request);
 
+
         executeAgentIteration(context);
 
         while (hasToolCalling(context.getResponse())) {
@@ -68,7 +73,14 @@ public class AgentService {
 
         }
 
-        return  createExecutionResult(
+        context.addPendingMessage(context.getResponse().message());
+        conversationService.savePendingMessages(
+                context.getUuid(),
+                context.getPendingMessages()
+        );
+
+
+        return createExecutionResult(
                 AgentTerminationReason.COMPLETED,
                 context
         );
@@ -93,47 +105,85 @@ public class AgentService {
 
     private void executeAgentIteration(AgentExecutionContext context) {
 
-        LlmRequest llmRequest = requestFactory.createRequestWithoutTool(
+        LlmRequest llmRequest = requestFactory.createRequestWithTool(
                 context.getAllMessages(),
                 context.getLlmProfiles().agentProfile()
         );
 
         context.getAgentExecutionBudget().decrementRemainingIterations();
 
+        Instant startedAt = Instant.now();
         LlmResponse llmResponse = llmProvider.sendRequest(llmRequest);
 
-        if (!hasContent(llmResponse)) {
-            llmResponse = retryEmptyResponse(context);
-        }
+        boolean emptyResponse = !hasContent(llmResponse)
+                && !hasToolCalling(llmResponse);
 
-        context.setResponse(llmResponse);
+        LlmTelemetryStatus status = emptyResponse
+                ? LlmTelemetryStatus.EMPTY_RESPONSE
+                : LlmTelemetryStatus.SUCCESS;
+
+        LlmTelemetryCall call = makeCall(
+                llmResponse,
+                LlmProviderName.OLLAMA,
+                startedAt,
+                LlmTelemetryKind.INITIAL,
+                status
+        );
+
+        context.getllmTelemetry().addCall(call);
+
+        if (emptyResponse) {
+            retryEmptyResponse(context);
+        } else {
+            context.setResponse(llmResponse);
+        }
     }
 
-    private LlmResponse retryEmptyResponse(AgentExecutionContext context) {
+    private void retryEmptyResponse(AgentExecutionContext context) {
 
         List<LlmMessage> messages = context.getAllMessages();
 
         messages.add(MessageFactory.createSystemMessage(
-                "Your previous response was empty. Provide a non-empty," +
-                        " direct answer to the user's request using the available conversation context."
+                "Your previous response contained neither text content nor tool calls. " +
+                        "An error may have occurred during response generation. " +
+                        "Re-evaluate the user's request using the available conversation context. " +
+                        "Provide a meaningful response, request the necessary tools if available, " +
+                        "or do both when appropriate. Do not return an empty response."
         ));
 
-        LlmResponse response = llmProvider.sendRequest(
-                requestFactory.createRequestWithoutTool(
+        Instant now = Instant.now();
+        LlmResponse llmResponse = llmProvider.sendRequest(
+                requestFactory.createRequestWithTool(
                         messages,
                         context.getLlmProfiles().agentProfile()
                 )
         );
 
-        if (!hasContent(response)) {
-            throw new AgentEmptyFinalResponseException(
+        boolean emptyResponse = !hasContent(llmResponse)
+                && !hasToolCalling(llmResponse);
+
+        LlmTelemetryStatus status  = emptyResponse
+                ? LlmTelemetryStatus.EMPTY_RESPONSE
+                : LlmTelemetryStatus.SUCCESS;
+
+        LlmTelemetryCall call = makeCall(
+                llmResponse,
+                LlmProviderName.OLLAMA,
+                now,
+                LlmTelemetryKind.RETRY,
+                status
+        );
+        context.getllmTelemetry().addCall(call);
+
+        if (emptyResponse) {
+            throw new AgentEmptyResponseException(
                     "retryEmptyResponse",
-                    "response.message.content",
-                    response.message().content()
+                    "response.message",
+                    llmResponse.message()
             );
         }
 
-        return response;
+            context.setResponse(llmResponse);
     }
 
     private AgentExecutionResult finishAfterLimit(
@@ -156,17 +206,55 @@ public class AgentService {
 
         llmRequest.messages().add(errorMessage);
 
+        Instant now = Instant.now();
         context.setResponse(llmProvider.sendRequest(llmRequest));
-        context.addPendingMessage(context.getResponse().message());
+
+        LlmTelemetryCall call = makeCall(
+                context.getResponse(),
+                LlmProviderName.OLLAMA,
+                now,
+                LlmTelemetryKind.FINALIZATION,
+                LlmTelemetryStatus.SUCCESS
+        );
+        context.getllmTelemetry().addCall(call);
 
         validateFinalResponse(context.getResponse());
 
+        context.addPendingMessage(context.getResponse().message());
         conversationService.savePendingMessages(
                 context.getUuid(),
                 context.getPendingMessages()
         );
 
         return createExecutionResult(reason, context);
+    }
+
+    private LlmTelemetryCall makeCall(LlmResponse llmResponse,
+                                      LlmProviderName providerName,
+                                      Instant now,
+                                      LlmTelemetryKind kind,
+                                      LlmTelemetryStatus status
+    ){
+        LlmTelemetryCost cost = new LlmTelemetryCost(
+                new BigDecimal("0.00125"),
+                LlmTelemetryCurrency.EUR
+
+        );
+        return new LlmTelemetryCall(
+                kind,
+                providerName.name(),
+                llmResponse.model(),
+                status,
+                llmResponse.doneReason(),
+                now,
+                llmResponse.inputTokens(),
+                llmResponse.outputTokens(),
+                llmResponse.promptEvalDurationMs(),
+                llmResponse.generationDurationMs(),
+                llmResponse.loadDurationMs(),
+                cost
+        );
+
     }
 
     private void validateFinalResponse(LlmResponse response) {
@@ -235,7 +323,8 @@ public class AgentService {
                 successful,
                 failed,
                 agentTerminationReason,
-                issues
+                issues,
+                context.getllmTelemetry()
         );
     }
 

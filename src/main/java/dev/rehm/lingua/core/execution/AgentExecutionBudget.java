@@ -1,4 +1,4 @@
-package dev.rehm.lingua.core;
+package dev.rehm.lingua.core.execution;
 
 import dev.rehm.lingua.common.exception.classes.IterationValueException;
 import dev.rehm.lingua.common.exception.classes.ToolBudgetException;

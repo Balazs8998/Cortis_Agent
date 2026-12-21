@@ -42,10 +42,7 @@ public class AgentController {
                 answer.failed(),
                 answer.agentTerminationReason(),
                 answer.agentResponseIssues(),
-                answer.response().doneReason(),
-                answer.response().evalCount(),
-                answer.response().promptEvalCount(),
-                answer.response().evalDuration()
+               answer.llmTelemetry()
         );
 
         return ResponseEntity.ok(response);

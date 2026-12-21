@@ -3,16 +3,18 @@ package dev.rehm.lingua.llm.ollama;
 import dev.rehm.lingua.common.exception.classes.ClientTimeoutException;
 import dev.rehm.lingua.common.exception.classes.UnexpectedNullValueException;
 import dev.rehm.lingua.common.exception.classes.UnexpectedValueException;
-import dev.rehm.lingua.core.contract.LlmProvider;
+import dev.rehm.lingua.core.LlmProvider;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequest;
 import dev.rehm.lingua.llm.ollama.dto.response.OllamaResponse;
+import dev.rehm.lingua.llm.ollama.mapper.OllamaMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.net.SocketTimeoutException;
+
 
 @Component
 public class OllamaClient implements LlmProvider {
@@ -27,7 +29,7 @@ public class OllamaClient implements LlmProvider {
     @Override
     public LlmResponse sendRequest(LlmRequest llmRequest) {
 
-        OllamaRequest request = OllamaRequest.fromLlmRequest(llmRequest);
+        OllamaRequest request = OllamaMapper.fromLlmRequest(llmRequest);
 
         try {
 
@@ -39,7 +41,7 @@ public class OllamaClient implements LlmProvider {
 
             validateResponse(response);
 
-            return LlmResponse.fromProviderResponse(response);
+            return OllamaMapper.fromOllamaResponse(response);
         } catch (ResourceAccessException e) {
             if (e.getMostSpecificCause()
                     instanceof SocketTimeoutException) {

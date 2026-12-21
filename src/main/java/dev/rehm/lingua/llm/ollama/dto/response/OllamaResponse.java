@@ -1,7 +1,6 @@
 package dev.rehm.lingua.llm.ollama.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.rehm.lingua.core.contract.ProviderResponse;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessage;
 
 public record OllamaResponse(
@@ -11,24 +10,20 @@ public record OllamaResponse(
         @JsonProperty("done_reason")
         String doneReason,
         @JsonProperty("eval_count")
-        Integer evalCount,
+        Long evalCount,
         @JsonProperty("prompt_eval_count")
         Long promptEvalCount,
         @JsonProperty("eval_duration")
-        Long evalDuration
+        Long evalDuration,
+        @JsonProperty("load_duration")
+        Long loadDuration,
+        @JsonProperty("prompt_eval_duration")
+        Long promptEvalDuration,
+        @JsonProperty("total_duration")
+        Long totalDuration
 
 
-) implements ProviderResponse {
-        public static OllamaResponse fromProviderResponse(ProviderResponse response){
-                 return new OllamaResponse(
-                         response.model(),
-                         OllamaMessage.fromLlmConversation(response.message()),
-                         response.done(),
-                         response.doneReason(),
-                          response.evalCount(),
-                          response.promptEvalCount(),
-                          response.evalDuration()
-                 );
-        }
+)  {
+
 
 }

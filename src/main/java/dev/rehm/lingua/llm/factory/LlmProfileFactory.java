@@ -1,6 +1,6 @@
 package dev.rehm.lingua.llm.factory;
 
-import dev.rehm.lingua.llm.LlmProfile;
+import dev.rehm.lingua.llm.profile.LlmProfile;
 
 public final class LlmProfileFactory {
 

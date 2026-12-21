@@ -1,9 +1,10 @@
-package dev.rehm.lingua.context;
+package dev.rehm.lingua.core.context;
 
-import dev.rehm.lingua.core.AgentExecutionBudget;
+import dev.rehm.lingua.core.execution.AgentExecutionBudget;
 import dev.rehm.lingua.core.dto.LlmMessage;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
-import dev.rehm.lingua.llm.LlmProfiles;
+import dev.rehm.lingua.llm.profile.LlmProfiles;
+import dev.rehm.lingua.llm.telemetry.LlmTelemetry;
 import dev.rehm.lingua.tool.execution.ToolExecutionResult;
 
 import java.util.ArrayList;
@@ -18,17 +19,21 @@ public class AgentExecutionContext {
     private LlmResponse response;
     private final LlmProfiles llmProfiles;
     private final AgentConversationContext conversationContext;
+    private final LlmTelemetry llmTelemetry;
 
 
     public AgentExecutionContext(UUID uuid, LlmMessage message,List<LlmMessage> messagesHistory, AgentExecutionBudget budget,
                                  LlmProfiles llmProfiles) {
-        this.conversationContext = new AgentConversationContext(messagesHistory);
+
         this.uuid = uuid;
+        this.conversationContext = new AgentConversationContext(messagesHistory);
+        this.conversationContext.addPendingMessage(message);
         this.llmProfiles = llmProfiles;
         this.agentExecutionBudget = budget;
         this.toolResults = new ArrayList<>();
         this.response = null;
-        this.conversationContext.addPendingMessage(message);
+        this.llmTelemetry = new LlmTelemetry(false);
+
     }
 
     public List<LlmMessage> getAllMessages() {
@@ -69,6 +74,10 @@ public class AgentExecutionContext {
 
     public LlmProfiles getLlmProfiles() {
         return llmProfiles;
+    }
+
+    public  LlmTelemetry getllmTelemetry() {
+        return llmTelemetry;
     }
 
 

@@ -1,0 +1,21 @@
+package dev.rehm.lingua.llm.telemetry;
+
+import java.time.Instant;
+
+
+public record LlmTelemetryCall(
+        LlmTelemetryKind kind,
+        String provider,
+        String model,
+        LlmTelemetryStatus status,
+        String doneReason,
+        Instant startedAt,
+        Long inputTokens,
+        Long outputTokens,
+        Long promptEvalDurationMs,
+        Long generationDurationMs,
+        Long localDurationMs,
+        LlmTelemetryCost cost
+
+) {
+}

@@ -1,4 +1,4 @@
-package dev.rehm.lingua.context;
+package dev.rehm.lingua.core.context;
 
 import dev.rehm.lingua.core.dto.LlmMessage;
 

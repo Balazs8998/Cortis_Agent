@@ -24,16 +24,4 @@ public record OllamaRequest(
         Integer keepAlive
 ) {
 
-        public static OllamaRequest fromLlmRequest(LlmRequest request){
-                 return new OllamaRequest(
-                        request.model(),
-                        request.messages() == null ? null : request.messages().stream().map(OllamaMessage::fromLlmConversation).toList(),
-                        request.tools() == null ? null : request.tools().stream().map(OllamaToolRequest::fromLlmToolRequest).toList(),
-                        request.format(),
-                        request.options() == null ? null :  OllamaRequestOption.fromLlmOption(request.options()),
-                        request.stream(),
-                        request.think(),
-                        request.keepAlive()
-                );
-        }
 }
