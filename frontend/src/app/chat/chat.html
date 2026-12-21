@@ -10,7 +10,7 @@
       <p class="eyebrow">LOCAL INTELLIGENCE / DEVELOPER CONSOLE</p>
       <h1>Inside the conversation<span>.</span></h1>
     </div>
-    <button (click)="arrange()">⊞ Elrendezés visszaállítása</button>
+    <button (click)="resetLayout()">⊞ Elrendezés visszaállítása</button>
   </div>
   <div class="desktop" #desktop>
     <app-panel #chatPanel title="Agent chat" tag="01 / CONVERSATION">
@@ -66,8 +66,9 @@
         @for (m of messages(); track m.id) {
           <article [class.user]="m.role === 'user'">
             <div class="message-meta">
-              <b>{{ m.role === 'user' ? 'TE' : 'CORTIS' }}</b
-              ><time>{{ m.time | date: 'HH:mm:ss' }}</time>
+              <b>{{ m.role === 'user' ? 'TE' : 'CORTIS' }}</b><time>{{
+                m.time | date: 'HH:mm:ss'
+              }}</time>
             </div>
             <p>{{ m.content || 'Nem érkezett szöveges válasz.' }}</p>
             @for (issue of m.issues ?? []; track issue) {
@@ -115,7 +116,16 @@
           <span class="live-dot"></span> Browser trace
           <span class="muted">/ {{ runs().length }} requests</span>
         </div>
-        <button (click)="exportTrace()" [disabled]="!runs().length">↓ JSON</button>
+        <div class="inspector-actions">
+          <button
+            class="expand-inspector"
+            (click)="toggleInspectorLayout()"
+            [attr.aria-pressed]="inspectorExpanded()"
+          >
+            {{ inspectorExpanded() ? '⇤ Normál nézet' : '⇥ Széles nézet' }}
+          </button>
+          <button (click)="exportTrace()" [disabled]="!runs().length">↓ JSON</button>
+        </div>
       </div>
       <nav class="tabs" aria-label="Inspector nézetek">
         @for (t of tabs; track t) {
@@ -198,7 +208,7 @@
                 </div>
                 <div>
                   <dt>Modell lezárási oka</dt>
-                  <dd>{{ run.response?.doneReason ?? '—' }}</dd>
+                  <dd>{{ finalDoneReason(run.response) ?? '—' }}</dd>
                 </div>
                 <div>
                   <dt>Beszélgetés</dt>
@@ -278,12 +288,23 @@
               <div class="empty">Még nincs megjeleníthető üzenet.</div>
             }
           }
+          @case ('LLM Usage') {
+            <app-llm-telemetry-panel
+              [response]="selected()?.response"
+              [running]="selected()?.status === 'Running'"
+            />
+          }
           @case ('Timeline') {
-            <div class="section-label">REQUEST TIMELINE</div>
+            <app-llm-telemetry-panel
+              mode="timeline"
+              [response]="selected()?.response"
+              [running]="selected()?.status === 'Running'"
+            />
+            <div class="section-label spaced">HTTP REQUEST HISTORY</div>
             @for (r of runs(); track r.id) {
               <div class="timeline-item">
-                <small>{{ r.time | date: 'HH:mm:ss' }}</small
-                ><b>#{{ r.id }} · POST /api/agent/chat</b
+                <small>{{ r.time | date: 'HH:mm:ss' }}</small><b
+                  >#{{ r.id }} · POST /api/agent/chat</b
                 ><span>{{ r.status }} · {{ r.duration ?? '…' }} ms</span
                 ><button (click)="selectedId.set(r.id); tab.set('Raw')">Kérés részletei ↗</button>
               </div>

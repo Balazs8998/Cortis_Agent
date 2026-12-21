@@ -22,6 +22,7 @@ import {
   LlmModel,
 } from '../service/ollama-chat.service';
 import { Panel } from '../workspace/panel';
+import { LlmTelemetryPanel } from './telemetry/llm-telemetry-panel';
 
 interface Message {
   id: number;
@@ -44,7 +45,7 @@ interface Run {
 }
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule, DatePipe, JsonPipe, Panel],
+  imports: [FormsModule, DatePipe, JsonPipe, Panel, LlmTelemetryPanel],
   templateUrl: './chat.html',
   styleUrls: ['./chat.css', './inspector.css', './profiles.css'],
 })
@@ -75,7 +76,8 @@ export class Chat implements AfterViewInit {
     () => this.selected()?.response?.toolExecutionResults ?? [],
   );
   readonly tab = signal('Overview');
-  readonly tabs = ['Overview', 'Messages', 'Timeline', 'Tools', 'Raw'];
+  readonly inspectorExpanded = signal(false);
+  readonly tabs = ['Overview', 'Messages', 'LLM Usage', 'Timeline', 'Tools', 'Raw'];
   readonly role = signal('all');
   readonly filteredMessages = computed(() =>
     this.messages().filter((m) => this.role() === 'all' || m.role === this.role()),
@@ -92,9 +94,17 @@ export class Chat implements AfterViewInit {
   @HostListener('window:resize') arrange() {
     if (!this.desktop) return;
     const { clientWidth: w, clientHeight: h } = this.desktop.nativeElement;
-    const left = Math.round((w - 18) * 0.54);
+    const left = Math.round((w - 18) * (this.inspectorExpanded() && w >= 1100 ? 0.25 : 0.54));
     this.chatPanel.arrange(0, 0, left, h);
     this.inspectorPanel.arrange(left + 18, 0, w - left - 18, h);
+  }
+  toggleInspectorLayout() {
+    this.inspectorExpanded.update((expanded) => !expanded);
+    this.arrange();
+  }
+  resetLayout() {
+    this.inspectorExpanded.set(false);
+    this.arrange();
   }
   sendMessage() {
     const message = this.draft().trim(),
@@ -176,10 +186,14 @@ export class Chat implements AfterViewInit {
     if (model === 'gpt-oss:20b') return think ? 'Erős gondolkodás · high' : 'Normál · low';
     return think ? 'Erős gondolkodás · bekapcsolva' : 'Normál · kikapcsolva';
   }
+  finalDoneReason(response?: ChatResponse): string | null {
+    const telemetry = response?.llmTelemetry;
+    return telemetry?.complete ? (telemetry.calls?.at(-1)?.doneReason ?? null) : null;
+  }
   responseIssues(response?: ChatResponse): string[] {
     if (!response) return [];
     const issues = new Set(response.agentResponseIssues ?? []);
-    if (response.doneReason === 'length') issues.add('MODEL_OUTPUT_TRUNCATED');
+    if (this.finalDoneReason(response) === 'length') issues.add('MODEL_OUTPUT_TRUNCATED');
     if (!response.message?.trim()) issues.add('MODEL_RESPONSE_EMPTY');
     return [...issues];
   }

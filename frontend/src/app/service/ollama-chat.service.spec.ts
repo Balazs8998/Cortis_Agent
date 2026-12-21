@@ -31,7 +31,7 @@ describe('OllamaChatService profile contract', () => {
       conversationId: 'conversation',
       message: 'partial',
       agentResponseIssues: ['MODEL_OUTPUT_TRUNCATED'],
-      doneReason: 'length',
+      llmTelemetry: { complete: true, calls: [{ kind: 'INITIAL', doneReason: 'length' }] },
     };
     service.sendMessage('conversation', 'question', 'gpt-oss:20b', false).subscribe((value) => {
       expect(value).toEqual(response);
