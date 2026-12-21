@@ -68,7 +68,10 @@ public class AgentService {
 
         }
 
-        return null;
+        return  createExecutionResult(
+                AgentTerminationReason.COMPLETED,
+                context
+        );
     }
 
     private AgentExecutionContext initializeExecutionContext(

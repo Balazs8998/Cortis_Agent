@@ -27,29 +27,29 @@ public class AgentController {
         this.conversationService = conversationService;
     }
 
-//    @PostMapping("/chat")
-//    public ResponseEntity<AgentChatResponse> chat(@RequestBody @Valid AgentChatRequest request){
-//        AgentExecutionResult answer = this.agentService.executeAgentLoop(request);
-//
-//        AgentChatResponse response = new AgentChatResponse(
-//                request.conversationId(),
-//                answer.response().message().content(),
-//                answer.remainingToolCalls(),
-//                answer.remainingIterations(),
-//                answer.toolExecutionResults(),
-//                answer.toolCalls(),
-//                answer.successful(),
-//                answer.failed(),
-//                answer.agentTerminationReason(),
-//                answer.agentResponseIssues(),
-//                answer.response().doneReason(),
-//                answer.response().evalCount(),
-//                answer.response().promptEvalCount(),
-//                answer.response().evalDuration()
-//        );
-//
-//        return ResponseEntity.ok(response);
-//    }
+    @PostMapping("/chat")
+    public ResponseEntity<AgentChatResponse> chat(@RequestBody @Valid AgentChatRequest request){
+        AgentExecutionResult answer = this.agentService.executeAgent(request);
+
+        AgentChatResponse response = new AgentChatResponse(
+                request.conversationId(),
+                answer.response().message().content(),
+                answer.remainingToolCalls(),
+                answer.remainingIterations(),
+                answer.toolExecutionResults(),
+                answer.toolCalls(),
+                answer.successful(),
+                answer.failed(),
+                answer.agentTerminationReason(),
+                answer.agentResponseIssues(),
+                answer.response().doneReason(),
+                answer.response().evalCount(),
+                answer.response().promptEvalCount(),
+                answer.response().evalDuration()
+        );
+
+        return ResponseEntity.ok(response);
+    }
 
     @PostMapping("/conversations")
     public ResponseEntity<String> createConversation(){
