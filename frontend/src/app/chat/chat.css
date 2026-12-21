@@ -300,3 +300,6 @@ article p {
     padding: 16px;
   }
 }
+
+.inspector-actions { display:flex; gap:7px; flex-wrap:wrap; }
+@media (max-width: 1150px) { .expand-inspector { display:none; } }

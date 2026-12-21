@@ -1,0 +1,284 @@
+<section
+  class="telemetry"
+  [attr.aria-label]="mode() === 'usage' ? 'LLM használat' : 'LLM végrehajtási idővonal'"
+>
+  @let v = view();
+  @if (v.scope === 'unavailable') {
+    <div class="state">
+      <strong>{{ running() ? 'LLM request running' : 'No LLM telemetry' }}</strong>
+      <p>
+        {{
+          running()
+            ? 'Az adatok a backend válaszával érkeznek.'
+            : 'Ehhez a kéréshez még nem érkeztek LLM-mérőszámok.'
+        }}
+      </p>
+    </div>
+  } @else {
+    <div class="heading">
+      <h2>{{ mode() === 'usage' ? 'LLM usage' : 'Execution trace' }}</h2>
+      <span class="scope" [class.partial]="v.scope !== 'run'">
+        {{
+          v.scope === 'run'
+            ? 'Full execution'
+            : v.scope === 'partial'
+              ? 'Partial telemetry'
+              : 'Last response only'
+        }}
+      </span>
+    </div>
+    @if (v.scope === 'last-response') {
+      <p class="hint">
+        A jelenlegi API csak az utolsó modellválasz adatait adja vissza. A teljes futás
+        tokenhasználata és hívásszáma nem ismert.
+      </p>
+    } @else if (v.scope === 'partial') {
+      <p class="hint">
+        Részleges telemetria: az összesítés csak a visszakapott hívásokra vonatkozik.
+      </p>
+    }
+    <div class="stat-grid" [class.trace-stats]="mode() === 'timeline'">
+      @if (mode() === 'usage') {
+        <div class="stat">
+          <span>Input tokens</span><strong>{{ number(v.inputTokens) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Output tokens</span><strong>{{ number(v.outputTokens) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Total tokens</span><strong>{{ number(v.totalTokens) }}</strong>
+        </div>
+        <div class="stat">
+          <span>LLM calls</span><strong>{{ number(v.callCount) }}</strong>
+        </div>
+      } @else {
+        <div class="stat">
+          <span>LLM calls</span><strong>{{ number(v.callCount) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Total tokens</span><strong>{{ number(v.totalTokens) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Retries</span><strong>{{ number(v.retryCount) }}</strong>
+        </div>
+        <div class="stat">
+          <span>LLM time Σ</span><strong>{{ duration(v.durationMs) }}</strong>
+        </div>
+        <div class="stat">
+          <span>API cost</span><strong>{{ cost(v.cost) }}</strong>
+        </div>
+      }
+    </div>
+    @if (mode() === 'usage') {
+      @let pct = share(v.inputTokens, v.outputTokens);
+      @if (pct !== null) {
+        <div class="subheading">Token distribution</div>
+        <div
+          class="token-bar"
+          role="img"
+          [attr.aria-label]="
+            'Input ' + pct.toFixed(1) + '%, output ' + (100 - pct).toFixed(1) + '%'
+          "
+        >
+          <div class="input-bar" [style.width.%]="pct"></div>
+          <div class="output-bar" [style.width.%]="100 - pct"></div>
+        </div>
+        <div class="bar-labels">
+          <span>Input · {{ pct.toFixed(1) }}%</span
+          ><span>Output · {{ (100 - pct).toFixed(1) }}%</span>
+        </div>
+      }
+      <div class="subheading">
+        LLM calls
+        <span>{{
+          v.scope === 'last-response' ? 'Legacy response' : v.calls.length + ' records'
+        }}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Call</th>
+              <th>Input</th>
+              <th>Output</th>
+              <th>Duration</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (call of v.calls; track $index) {
+              <tr>
+                <td [class.retry]="call.kind === 'RETRY'">
+                  @if (v.scope !== 'last-response') {
+                    <span class="index">{{ $index + 1 }}</span>
+                  }
+                  {{ callLabel(call) }}
+                </td>
+                <td>{{ number(call.inputTokens) }}</td>
+                <td>{{ number(call.outputTokens) }}</td>
+                <td>{{ duration(call.durationMs) }}</td>
+                <td [class.warning]="warning(call)">{{ statusLabel(call) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">Nincs rögzített LLM-hívás.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="footer-grid">
+        <div class="stat">
+          <span>LLM time · sum of calls</span><strong>{{ duration(v.durationMs) }}</strong>
+        </div>
+        <div class="stat">
+          <span>Provider API cost</span><strong>{{ cost(v.cost) }}</strong>
+        </div>
+      </div>
+      <p class="hint">
+        Az idő a modellhívások összege, nem a teljes HTTP-válaszidő. A költség nem tartalmaz helyi
+        áramfogyasztást.
+      </p>
+    } @else {
+      <div class="trace-layout">
+        <div class="trace-list">
+          <div class="subheading">Execution timeline</div>
+          @for (call of v.calls; track $index) {
+            <button
+              type="button"
+              class="call-node"
+              [class.active]="selectedIndex() === $index"
+              [attr.aria-pressed]="selectedIndex() === $index"
+              (click)="selectedIndex.set($index)"
+            >
+              <span class="node-top"
+                ><small>{{ relativeTime(call) }}</small
+                ><span class="node-status" [class.warning]="warning(call)">{{
+                  statusLabel(call)
+                }}</span></span
+              >
+              <strong
+                >{{ callLabel(call) }}
+                @if (v.scope !== 'last-response') {
+                  · Call {{ $index + 1 }}
+                }
+              </strong>
+              <span class="node-info"
+                >{{ number(call.inputTokens) }} in / {{ number(call.outputTokens) }} out ·
+                {{ duration(call.durationMs) }}</span
+              >
+            </button>
+          } @empty {
+            <p class="hint">Nincs rögzített modellhívás.</p>
+          }
+        </div>
+        @if (active(); as call) {
+          <div class="call-details">
+            <h3>
+              {{ callLabel(call) }}
+              @if (v.scope !== 'last-response') {
+                · Call {{ selectedIndex() + 1 }}
+              }
+            </h3>
+            <dl class="call-meta">
+              <div>
+                <dt>Provider</dt>
+                <dd>{{ call.provider ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ v.scope === 'last-response' ? 'Requested model' : 'Model' }}</dt>
+                <dd>{{ call.model ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Done reason</dt>
+                <dd>{{ call.doneReason ?? '—' }}</dd>
+              </div>
+              @if (call.startedAt) {
+                <div>
+                  <dt>Started at</dt>
+                  <dd>{{ call.startedAt | date: 'HH:mm:ss.SSS' }}</dd>
+                </div>
+              }
+            </dl>
+            <div class="detail-grid">
+              <div class="stat">
+                <span>Input tokens</span><strong>{{ number(call.inputTokens) }}</strong>
+              </div>
+              <div class="stat">
+                <span>Output tokens</span><strong>{{ number(call.outputTokens) }}</strong>
+              </div>
+              <div class="stat">
+                <span>Total tokens</span
+                ><strong>{{ number(totalFor(call.inputTokens, call.outputTokens)) }}</strong>
+              </div>
+              <div class="stat">
+                <span>Generation speed</span
+                ><strong
+                  >{{ number(speedFor(call)) }}
+                  @if (speedFor(call) !== null) {
+                    <small>tok/s</small>
+                  }
+                </strong>
+              </div>
+            </div>
+            <div class="subheading">
+              Duration breakdown <span>{{ duration(call.durationMs) }}</span>
+            </div>
+            @if (segments().length) {
+              <div class="token-bar duration-bar" role="img" aria-label="Időtartam-megoszlás">
+                @for (segment of segments(); track segment.label) {
+                  <div [style.width.%]="segment.percent" [style.background]="segment.color"></div>
+                }
+              </div>
+              <dl class="duration-legend">
+                @for (segment of segments(); track segment.label) {
+                  <div>
+                    <dt><i [style.background]="segment.color"></i>{{ segment.label }}</dt>
+                    <dd>{{ duration(segment.value) }}</dd>
+                  </div>
+                }
+              </dl>
+            } @else {
+              <dl class="duration-legend">
+                <div>
+                  <dt>Model load</dt>
+                  <dd>{{ duration(call.loadDurationMs) }}</dd>
+                </div>
+                <div>
+                  <dt>Prompt evaluation</dt>
+                  <dd>{{ duration(call.promptEvalDurationMs) }}</dd>
+                </div>
+                <div>
+                  <dt>Generation</dt>
+                  <dd>{{ duration(call.generationDurationMs) }}</dd>
+                </div>
+              </dl>
+              <p class="hint">A teljes időfelosztás nem áll rendelkezésre.</p>
+            }
+            @let pct = share(call.inputTokens, call.outputTokens);
+            @if (pct !== null) {
+              <div class="subheading">Token distribution</div>
+              <div
+                class="token-bar"
+                role="img"
+                [attr.aria-label]="
+                  'Input ' + pct.toFixed(1) + '%, output ' + (100 - pct).toFixed(1) + '%'
+                "
+              >
+                <div class="input-bar" [style.width.%]="pct"></div>
+                <div class="output-bar" [style.width.%]="100 - pct"></div>
+              </div>
+              <div class="bar-labels">
+                <span>Input · {{ pct.toFixed(1) }}%</span
+                ><span>Output · {{ (100 - pct).toFixed(1) }}%</span>
+              </div>
+            }
+            <div class="cost-line">
+              <span>Provider API cost</span><strong>{{ cost(call.cost) }}</strong>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

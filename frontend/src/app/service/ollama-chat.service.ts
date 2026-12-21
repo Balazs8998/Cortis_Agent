@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import type { TelemetryResponse } from '../chat/telemetry/llm-telemetry';
 
 export type LlmModel = 'qwen3.5:4b' | 'qwen3:8b' | 'gpt-oss:20b';
 
@@ -11,7 +12,7 @@ export interface ChatRequest {
   think: boolean;
 }
 
-export interface ChatResponse {
+export interface ChatResponse extends TelemetryResponse {
   conversationId?: string;
   agentResponseIssues?: string[] | null;
   doneReason?: string | null;
@@ -25,7 +26,8 @@ export interface ChatResponse {
   agentTerminationReason: AgentTerminationReason;
 }
 
-export type AgentTerminationReason = 'COMPLETED' | 'ITERATION_LIMIT_REACHED' | 'TOOL_LIMIT_REACHED' | 'FAILED';
+export type AgentTerminationReason =
+  'COMPLETED' | 'ITERATION_LIMIT_REACHED' | 'TOOL_LIMIT_REACHED' | 'FAILED';
 
 export type ToolExecutionStatus =
   'SUCCESS' | 'SUCCES' | 'FAILED' | 'SKIPPED' | 'REJECTED' | 'TIMEOUT';

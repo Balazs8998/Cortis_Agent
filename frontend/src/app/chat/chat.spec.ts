@@ -148,4 +148,58 @@ describe('Chat workspace', () => {
     component.sendMessage();
     expect(calls.length).toBe(0);
   });
+  it('shows real legacy token metrics without claiming a full execution', () => {
+    component.draft.set('hello');
+    component.sendMessage();
+    response.next({
+      message: 'Hi',
+      promptEvalCount: 1000,
+      evalCount: 35,
+      evalDuration: 700_000_000,
+    });
+    component.tab.set('LLM Usage');
+    fixture.detectChanges();
+    const inspector = fixture.nativeElement.querySelector('.inspector-content');
+    expect(inspector.textContent).toContain('Last response only');
+    expect(inspector.textContent).toContain('1,035');
+  });
+  it('shows the selected run call details and preserves the HTTP timeline', () => {
+    component.draft.set('hello');
+    component.sendMessage();
+    response.next({
+      message: 'Hi',
+      llmTelemetry: {
+        complete: true,
+        calls: [
+          {
+            kind: 'INITIAL',
+            status: 'EMPTY_RESPONSE',
+            inputTokens: 100,
+            outputTokens: 0,
+            durationMs: 500,
+          },
+          {
+            kind: 'RETRY',
+            status: 'SUCCESS',
+            inputTokens: 125,
+            outputTokens: 20,
+            durationMs: 600,
+            doneReason: 'stop',
+          },
+        ],
+      },
+    });
+    component.tab.set('Timeline');
+    fixture.detectChanges();
+    const inspector = fixture.nativeElement.querySelector('.inspector-content');
+    expect(inspector.querySelector('.call-details').textContent.replace(/\s+/g, ' ')).toContain(
+      'Retry · Call 2',
+    );
+    expect(inspector.textContent).toContain('HTTP REQUEST HISTORY');
+    const first = inspector.querySelector('.call-node') as HTMLButtonElement;
+    first.click();
+    fixture.detectChanges();
+    expect(inspector.querySelector('.call-details').textContent.replace(/\s+/g, ' ')).toContain('Initial request · Call 1');
+    expect(inspector.querySelector('.call-details').textContent).toContain('100');
+  });
 });
