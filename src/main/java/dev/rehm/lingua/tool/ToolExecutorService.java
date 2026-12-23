@@ -19,7 +19,7 @@ public class ToolExecutorService {
         this.toolRegistry = toolRegistry;
     }
 
-    private List<ToolExecutionResult> toolCallingProcess(AgentExecutionContext context) {
+    public List<ToolExecutionResult> toolCallingProcess(AgentExecutionContext context) {
 
         List<ToolExecutionResult> results =
                 new ArrayList<>();
@@ -87,8 +87,7 @@ public class ToolExecutorService {
         } finally {
             executor.shutdownNow();
         }
-
-        return results;
+         return results;
     }
 
     private void submitToolCalls(
@@ -183,7 +182,7 @@ public class ToolExecutorService {
 
     private ToolExecutionResult createRejectedResult(
             List<LlmToolCallResponse> calls,
-            boolean deadlineExceeded,
+            Boolean deadlineExceeded,
             int index
     ) {
         LlmToolCallResponse call = calls.get(index);

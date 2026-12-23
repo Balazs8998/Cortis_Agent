@@ -33,7 +33,7 @@ import java.util.Set;
 public class AgentService {
 
     private final LlmProvider llmProvider;
-    private final ToolExecutorService  toolExecutorService;
+    private final ToolExecutorService toolExecutorService;
     private final ConversationService conversationService;
     private final LlmProfileService llmProfileService;
     private final RequestFactory requestFactory;
@@ -63,8 +63,11 @@ public class AgentService {
 
         AgentExecutionContext context = initializeExecutionContext(request);
 
+        int toolIterationLimit = context.getAgentExecutionBudget().getRemainingToolCall();
+        int toolCallsCount = 0;
 
         executeAgentIteration(context);
+        context.addPendingMessage(context.getResponse().message());
 
         while (hasToolCalling(context.getResponse())) {
 
@@ -75,19 +78,54 @@ public class AgentService {
                 return finishAfterLimit(reason, context);
             }
 
+
+            if (context.getAgentExecutionBudget().getRemainingToolCall() == 0) {
+                AgentTerminationReason reason =
+                        AgentTerminationReason.TOOL_LIMIT_REACHED;
+
+                return finishAfterLimit(reason, context);
+            }
+             toolIterationLimit = context.getAgentExecutionBudget().getRemainingToolCall();
+             toolCallsCount= context.getResponse().message().toolCalls().size();
+
+            List<ToolExecutionResult> results = toolExecutorService.toolCallingProcess(context);
+            context.addToolResults(results);
+            handleToolExecutionResults(context, results);
+
+            executeAgentIteration(context);
+            context.addPendingMessage(context.getResponse().message());
+
         }
 
-        context.addPendingMessage(context.getResponse().message());
+
         conversationService.savePendingMessages(
                 context.getUuid(),
                 context.getPendingMessages()
         );
 
+        AgentTerminationReason reason = null;
+
+         if(toolCallsCount > toolIterationLimit){
+             reason = AgentTerminationReason.TOOL_LIMIT_REACHED;
+
+        }else {
+             reason = AgentTerminationReason.COMPLETED;
+         }
 
         return createExecutionResult(
-                AgentTerminationReason.COMPLETED,
+                reason,
                 context
         );
+    }
+
+    private void handleToolExecutionResults(AgentExecutionContext context, List<ToolExecutionResult> results) {
+        for (ToolExecutionResult result : results) {
+            LlmMessage toolmessage = MessageFactory.createToolMessage(
+                    result.toolName(),
+                    result.result()
+            );
+            context.addPendingMessage(toolmessage);
+        }
     }
 
     private AgentExecutionContext initializeExecutionContext(
@@ -99,7 +137,7 @@ public class AgentService {
                 conversationService.getConversationMessages(
                         request.conversationId()
                 ),
-                new AgentExecutionBudget(2),
+                new AgentExecutionBudget(4, 2),
                 llmProfileService.createLlmProfiles(
                         request.model(),
                         request.think()
@@ -164,12 +202,12 @@ public class AgentService {
                         context.getLlmProfiles().agentProfile()
                 )
         );
-        Instant  endedAt = Instant.now();
+        Instant endedAt = Instant.now();
 
         boolean emptyResponse = !hasContent(llmResponse)
                 && !hasToolCalling(llmResponse);
 
-        LlmTelemetryStatus status  = emptyResponse
+        LlmTelemetryStatus status = emptyResponse
                 ? LlmTelemetryStatus.EMPTY_RESPONSE
                 : LlmTelemetryStatus.SUCCESS;
 
@@ -191,7 +229,7 @@ public class AgentService {
             );
         }
 
-            context.setResponse(llmResponse);
+        context.setResponse(llmResponse);
     }
 
     private AgentExecutionResult finishAfterLimit(
@@ -204,7 +242,13 @@ public class AgentService {
                 : "Agent tool limit reached. ";
 
         LlmMessage errorMessage = MessageFactory.createSystemMessage(
-                message + "Report confirmed results and identify incomplete tasks."
+                message + """
+                        Execution has ended. Provide a final response.
+                        Report confirmed results and explain which tasks remain incomplete and why.
+                        Respect the original user constraints.
+                        Do not complete unfinished tasks by alternative means.
+                        Do not fabricate results or request further tool calls.
+                        """
         );
 
         LlmRequest llmRequest = requestFactory.createRequestWithoutTool(
@@ -245,14 +289,14 @@ public class AgentService {
                                       Instant endedAt,
                                       LlmTelemetryKind kind,
                                       LlmTelemetryStatus status
-    ){
+    ) {
         LlmTelemetryCost cost = new LlmTelemetryCost(
                 new BigDecimal("0.00125"),
                 LlmTelemetryCurrency.EUR
 
         );
 
-        Long localDurationMs =  Duration.between(startedAt, endedAt).toMillis();
+        Long localDurationMs = Duration.between(startedAt, endedAt).toMillis();
 
         return new LlmTelemetryCall(
                 kind,

@@ -10,7 +10,7 @@ public record ToolExecutionResult(
         Map<String,Object> arguments,
         Object result,
         ToolExecutionStatus status,
-        boolean deadlineExceeded,
+        Boolean deadlineExceeded,
         ToolExecutionTelemetry telemetry
 
 
