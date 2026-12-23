@@ -34,6 +34,22 @@ public class OpenAiClient implements LlmProvider {
                         .retrieve()
                         .body(OpenAiResponse.class);
 
-        return null;
+        validateResponse(openAiResponse);
+
+        return OpenAiMapper.fromOpenAiResponse(openAiResponse);
+
+    }
+
+    private void validateResponse(OpenAiResponse openAiResponse) {
+
+         if (openAiResponse == null) {
+             throw new IllegalArgumentException("OpenAiResponse cannot be null");
+         }
+         if ((openAiResponse.output() == null)){
+             throw new IllegalArgumentException("OpenAiResponse output cannot be null");
+         }
+          if ((openAiResponse.output().isEmpty())){
+              throw new IllegalArgumentException("OpenAiResponse output cannot be empty");
+          }
     }
 }

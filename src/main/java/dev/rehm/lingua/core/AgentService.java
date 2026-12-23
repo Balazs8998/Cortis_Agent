@@ -306,13 +306,13 @@ public class AgentService {
                 status,
                 llmResponse.doneReason(),
                 startedAt,
-                llmResponse.inputTokens(),
-                llmResponse.outputTokens(),
-                llmResponse.promptEvalDurationMs(),
-                llmResponse.generationDurationMs(),
+                llmResponse.usage().inputTokens(),
+                llmResponse.usage().outputTokens(),
+                llmResponse.timing().promptEvalDurationMs(),
+                llmResponse.timing().generationDurationMs(),
                 localDurationMs,
-                llmResponse.loadDurationMs(),
-                llmResponse.totalDurationMs(),
+                llmResponse.timing().loadDurationMs(),
+                llmResponse.timing().totalDurationMs(),
                 cost
         );
 

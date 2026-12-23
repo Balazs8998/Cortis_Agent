@@ -4,6 +4,7 @@ public record LlmUsage(
         Integer inputTokens,
         Integer outputTokens,
         Integer cachedTokens,
-        Integer reasoningTokens
+        Integer reasoningTokens,
+        Integer totalTokens
 ) {
 }

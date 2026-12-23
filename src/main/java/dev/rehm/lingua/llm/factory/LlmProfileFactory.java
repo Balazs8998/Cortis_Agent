@@ -72,6 +72,11 @@ public final class LlmProfileFactory {
         );
     }
 
+    public static LlmProfile gpt6Luna(){return create(
+                "gpt-6-luna", false,
+                2048, 0.7, 0.8, 20
+        );}
+
     private static LlmProfile create(
             String model,
             Object think,

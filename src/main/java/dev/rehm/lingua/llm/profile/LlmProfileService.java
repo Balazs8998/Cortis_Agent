@@ -31,6 +31,10 @@ public class LlmProfileService {
                             : LlmProfileFactory.gptOssNormal(),
                     LlmProfileFactory.gptOssFinal()
             );
+            case  "gpt-6-luna" -> new LlmProfiles(
+                    LlmProfileFactory.gpt6Luna(),
+                    LlmProfileFactory.gpt6Luna()
+            );
 
             default -> throw new UnsupportedLlmModelException(
                     "createLlmProfiles",

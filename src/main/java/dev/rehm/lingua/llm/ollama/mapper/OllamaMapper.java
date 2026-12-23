@@ -44,6 +44,7 @@ public class OllamaMapper {
 
     public static LlmResponse fromOllamaResponse(OllamaResponse response) {
         return new LlmResponse(
+                null,
                 response.model(),
                 OllamaMapper.fromProviderConversation(response.message()),
                 response.done(),
@@ -52,7 +53,8 @@ public class OllamaMapper {
                         response.promptEvalCount(),
                         response.evalCount(),
                         null,
-                        null
+                        null,
+                        response.promptEvalCount()+response.evalCount()
                 ),
                 new LlmTiming(
                          nanosToMillis(response.promptEvalDuration()),
@@ -60,21 +62,6 @@ public class OllamaMapper {
                          nanosToMillis(response.loadDuration()),
                          nanosToMillis(response.totalDuration())
                 )
-        );
-    }
-
-    public static OllamaResponse fromLlmResponse(LlmResponse response) {
-        return new OllamaResponse(
-                response.model(),
-                OllamaMapper.fromLlmConversation(response.message()),
-                response.done(),
-                response.doneReason(),
-                response.usage().outputTokens(),
-                response.usage().inputTokens(),
-                response.timing().generationDurationMs(),
-                response.timing().loadDurationMs(),
-                response.timing().promptEvalDurationMs(),
-                response.timing().totalDurationMs()
         );
     }
 
