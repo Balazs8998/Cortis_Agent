@@ -3,7 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import type { TelemetryResponse } from '../chat/telemetry/llm-telemetry';
 
-export type LlmModel = 'qwen3.5:4b' | 'qwen3:8b' | 'gpt-oss:20b';
+export const LUNA_MODEL = 'gpt-6-luna';
+export const LLM_MODELS = ['qwen3.5:4b', 'qwen3:8b', 'gpt-oss:20b', LUNA_MODEL] as const;
+export type LlmModel = (typeof LLM_MODELS)[number];
 
 export interface ChatRequest {
   conversationId: string;
@@ -33,7 +35,7 @@ export type ToolExecutionStatus =
 
 export interface ToolExecutionResult {
   toolName: string;
-  arguments: Record<string, unknown>;
+  arguments: Record<string, unknown> | null;
   result: unknown;
   status: ToolExecutionStatus;
   deadlineExceeded: boolean | null;

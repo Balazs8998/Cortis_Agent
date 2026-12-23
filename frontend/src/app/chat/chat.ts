@@ -20,6 +20,8 @@ import {
   ChatResponse,
   ChatRequest,
   LlmModel,
+  LLM_MODELS,
+  LUNA_MODEL,
 } from '../service/ollama-chat.service';
 import { Panel } from '../workspace/panel';
 import { LlmTelemetryPanel } from './telemetry/llm-telemetry-panel';
@@ -60,8 +62,9 @@ export class Chat implements AfterViewInit {
   @ViewChild('messageList') messageList?: ElementRef<HTMLElement>;
   readonly conversationId = signal('');
   readonly draft = signal('');
-  readonly models: LlmModel[] = ['qwen3.5:4b', 'qwen3:8b', 'gpt-oss:20b'];
+  readonly models = LLM_MODELS;
   readonly model = signal<LlmModel>('qwen3.5:4b');
+  readonly isLuna = computed(() => this.model() === LUNA_MODEL);
   readonly think = signal(true);
   readonly selectedIssues = computed(() => this.responseIssues(this.selected()?.response));
   readonly isLoading = signal(false);
@@ -72,6 +75,10 @@ export class Chat implements AfterViewInit {
   readonly selected = computed(
     () => this.runs().find((r) => r.id === this.selectedId()) ?? this.runs().at(-1),
   );
+  readonly reportedProviders = computed(() => {
+    const calls = this.selected()?.response?.llmTelemetry?.calls ?? [];
+    return [...new Set(calls.map((call) => call.provider).filter(Boolean))].join(', ') || '—';
+  });
   readonly selectedToolExecutions = computed(
     () => this.selected()?.response?.toolExecutionResults ?? [],
   );
@@ -114,7 +121,7 @@ export class Chat implements AfterViewInit {
       start = performance.now(),
       time = Date.now();
     const model = this.model(),
-      think = this.think();
+      think = this.isLuna() ? false : this.think();
     this.messages.update((m) => [...m, { id, role: 'user', content: message, time }]);
     this.runs.update((r) => [
       ...r,
@@ -183,6 +190,7 @@ export class Chat implements AfterViewInit {
       });
   }
   profileLabel(model: LlmModel, think: boolean): string {
+    if (model === LUNA_MODEL) return 'OpenAI · alapértelmezett';
     if (model === 'gpt-oss:20b') return think ? 'Erős gondolkodás · high' : 'Normál · low';
     return think ? 'Erős gondolkodás · bekapcsolva' : 'Normál · kikapcsolva';
   }

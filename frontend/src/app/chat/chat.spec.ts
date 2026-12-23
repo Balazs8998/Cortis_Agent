@@ -114,6 +114,33 @@ describe('Chat workspace', () => {
     expect(fixture.nativeElement.textContent).toContain('Üres válasz');
     expect(fixture.nativeElement.textContent).toContain('FUTURE_ISSUE');
   });
+  it('sends Luna with the default profile and preserves the local preference', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const model = fixture.nativeElement.querySelector('[aria-label="Modell"]') as HTMLSelectElement;
+    const mode = fixture.nativeElement.querySelector('[aria-label="Működési profil"]') as HTMLSelectElement;
+    model.value = [...model.options].find((o) => o.text === 'gpt-6-luna')!.value;
+    model.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(mode.disabled).toBe(true);
+    component.draft.set('Szia!');
+    component.sendMessage();
+    expect(calls).toEqual([[id, 'Szia!', 'gpt-6-luna', false]]);
+    expect(component.selected()?.request.think).toBe(false);
+    response.next({
+      message: 'Hello',
+      llmTelemetry: { complete: false, calls: [{ kind: 'INITIAL', provider: 'OPENAI', totalDurationMs: null }] },
+    });
+    response.complete();
+    component.model.set('qwen3:8b');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(mode.disabled).toBe(false);
+    expect(component.think()).toBe(true);
+    expect(component.reportedProviders()).toBe('OPENAI');
+  });
+
   it('binds model and mode selectors and disables them during a request', async () => {
     fixture.detectChanges();
     await fixture.whenStable();

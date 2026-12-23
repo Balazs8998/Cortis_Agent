@@ -7,7 +7,7 @@
   </header>
   <div class="workspace-heading">
     <div>
-      <p class="eyebrow">LOCAL INTELLIGENCE / DEVELOPER CONSOLE</p>
+      <p class="eyebrow">CORTIS / DEVELOPER CONSOLE</p>
       <h1>Inside the conversation<span>.</span></h1>
     </div>
     <button (click)="resetLayout()">⊞ Elrendezés visszaállítása</button>
@@ -34,16 +34,24 @@
             >Működési profil
             <select
               aria-label="Működési profil"
-              [ngModel]="think()"
+              [disabled]="isLuna()"
+              [ngModel]="isLuna() ? false : think()"
               (ngModelChange)="think.set($event)"
             >
-              <option [ngValue]="true">Erős gondolkodás</option>
-              <option [ngValue]="false">Normál</option>
+              @if (isLuna()) {
+                <option [ngValue]="false">OpenAI · alapértelmezett</option>
+              } @else {
+                <option [ngValue]="true">Erős gondolkodás</option>
+                <option [ngValue]="false">Normál</option>
+              }
             </select>
           </label>
         </div>
         <p class="profile-hint">
-          @if (model() === 'gpt-oss:20b') {
+          @if (isLuna()) {
+            A Luna használatához OpenAI backend szükséges. A beszélgetés előzményei is
+            az OpenAI-hoz kerülhetnek. Jelenleg csak szöveges csevegés érhető el.
+          } @else if (model() === 'gpt-oss:20b') {
             GPT-OSS: {{ think() ? 'high' : 'low' }} gondolkodási szint. Teljesen nem kapcsolható ki.
           } @else {
             Gondolkodás {{ think() ? 'bekapcsolva' : 'kikapcsolva' }}.
@@ -106,7 +114,7 @@
           </button>
         </div>
         <div class="composer-hint">
-          <span>ENTER küldés · SHIFT + ENTER új sor</span><span>LOCAL AGENT ↗</span>
+          <span>ENTER küldés · SHIFT + ENTER új sor</span><span>CORTIS AGENT ↗</span>
         </div>
       </div>
     </app-panel>
@@ -222,7 +230,7 @@
             }
             <div class="section-label spaced">CONNECTION MAP</div>
             <div class="connection">
-              <span>Browser</span><i>→</i><span>Spring agent</span><i>→</i><span>Ollama</span>
+              <span>Browser</span><i>→</i><span>Spring agent</span><i>→</i><span title="A backend által jelentett szolgáltató">{{ reportedProviders() }}</span>
             </div>
             <div class="notice">
               <b>◈ Agent execution telemetry</b>

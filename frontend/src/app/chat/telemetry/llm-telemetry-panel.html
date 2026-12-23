@@ -54,7 +54,7 @@
           <span>LLM time Σ</span><strong>{{ duration(v.durationMs) }}</strong>
         </div>
         <div class="stat">
-          <span>API cost</span><strong>{{ cost(v.cost) }}</strong>
+          <span>Backend cost (test)</span><strong>{{ cost(v.cost) }}</strong>
         </div>
       }
     </div>
@@ -117,7 +117,7 @@
           <span>LLM time · sum of calls</span><strong>{{ duration(v.durationMs) }}</strong>
         </div>
         <div class="stat">
-          <span>Provider API cost</span><strong>{{ cost(v.cost) }}</strong>
+          <span>Backend cost (test)</span><strong>{{ cost(v.cost) }}</strong>
         </div>
       </div>
       <p class="hint">
@@ -160,7 +160,7 @@
             </h3>
             <dl class="call-meta">
               <div>
-                <dt>Provider</dt>
+                <dt>Reported provider</dt>
                 <dd>{{ call.provider ?? '—' }}</dd>
               </div>
               <div>
@@ -257,7 +257,7 @@
               </div>
             }
             <div class="cost-line">
-              <span>Provider API cost</span><strong>{{ cost(call.cost) }}</strong>
+              <span>Backend cost (test)</span><strong>{{ cost(call.cost) }}</strong>
             </div>
           </div>
         }
