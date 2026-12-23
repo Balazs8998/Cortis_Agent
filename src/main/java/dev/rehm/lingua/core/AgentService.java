@@ -13,6 +13,7 @@ import dev.rehm.lingua.core.execution.AgentExecutionBudget;
 import dev.rehm.lingua.core.execution.AgentExecutionResult;
 import dev.rehm.lingua.core.execution.AgentResponseIssue;
 import dev.rehm.lingua.core.execution.AgentTerminationReason;
+import dev.rehm.lingua.core.provider.LlmProvider;
 import dev.rehm.lingua.llm.profile.LlmProfileService;
 import dev.rehm.lingua.llm.factory.MessageFactory;
 import dev.rehm.lingua.llm.factory.RequestFactory;

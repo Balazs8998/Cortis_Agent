@@ -1,4 +1,4 @@
-package dev.rehm.lingua.core;
+package dev.rehm.lingua.core.provider;
 
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;

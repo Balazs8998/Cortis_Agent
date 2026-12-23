@@ -3,12 +3,13 @@ package dev.rehm.lingua.llm.ollama;
 import dev.rehm.lingua.common.exception.classes.ClientTimeoutException;
 import dev.rehm.lingua.common.exception.classes.UnexpectedNullValueException;
 import dev.rehm.lingua.common.exception.classes.UnexpectedValueException;
-import dev.rehm.lingua.core.LlmProvider;
+import dev.rehm.lingua.core.provider.LlmProvider;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequest;
 import dev.rehm.lingua.llm.ollama.dto.response.OllamaResponse;
 import dev.rehm.lingua.llm.ollama.mapper.OllamaMapper;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -21,7 +22,7 @@ public class OllamaClient implements LlmProvider {
 
     private final RestClient client;
 
-    public OllamaClient(RestClient client) {
+    public OllamaClient(@Qualifier("ollamaRestClient") RestClient client) {
         this.client = client;
     }
 
