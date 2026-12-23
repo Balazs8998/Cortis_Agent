@@ -36,11 +36,16 @@ export interface ToolExecutionResult {
   arguments: Record<string, unknown>;
   result: unknown;
   status: ToolExecutionStatus;
-  executedAt: string;
+  deadlineExceeded: boolean | null;
+  telemetry: ToolExecutionTelemetry;
+  toolCallIndex: number | null;
+}
+
+export interface ToolExecutionTelemetry {
+  startedAt: string | null;
   durationMs: number;
   startThreadId: number | null;
   startIsVirtual: boolean;
-  toolCallIndex: number | null;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

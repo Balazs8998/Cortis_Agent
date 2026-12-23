@@ -378,13 +378,13 @@
                       <div>
                         <small>EXECUTED AT</small>
                         <strong>
-                          {{ tool.executedAt | date: 'HH:mm:ss.SSS' }}
+                          {{ (tool.telemetry.startedAt | date: 'HH:mm:ss.SSS') ?? '—' }}
                         </strong>
                       </div>
 
                       <div>
                         <small>DURATION</small>
-                        <strong>{{ tool.durationMs }} ms</strong>
+                        <strong>{{ tool.telemetry.durationMs }} ms</strong>
                       </div>
 
                       <div>
@@ -406,14 +406,19 @@
                       </div>
 
                       <div>
+                        <small>DEADLINE EXCEEDED</small>
+                        <strong>{{ tool.deadlineExceeded == null ? '—' : tool.deadlineExceeded ? 'Yes' : 'No' }}</strong>
+                      </div>
+
+                      <div>
                         <small>THREAD ID</small>
-                        <strong>{{ tool.startThreadId ?? '—' }}</strong>
+                        <strong>{{ tool.telemetry.startThreadId ?? '—' }}</strong>
                       </div>
 
                       <div>
                         <small>VIRTUAL THREAD</small>
                         <strong>{{
-                          tool.startThreadId == null ? '—' : tool.startIsVirtual ? 'Yes' : 'No'
+                          tool.telemetry.startThreadId == null ? '—' : tool.telemetry.startIsVirtual ? 'Yes' : 'No'
                         }}</strong>
                       </div>
                     </div>
