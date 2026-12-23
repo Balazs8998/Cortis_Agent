@@ -7,12 +7,9 @@ public record LlmResponse(
         LlmMessage message,
         boolean done,
         String doneReason,
-        Long inputTokens,
-        Long outputTokens,
-        Long promptEvalDurationMs,
-        Long generationDurationMs,
-        Long loadDurationMs,
-        Long totalDurationMs
+         LlmUsage usage,
+        LlmTiming timing
+
 ) {
 
 }

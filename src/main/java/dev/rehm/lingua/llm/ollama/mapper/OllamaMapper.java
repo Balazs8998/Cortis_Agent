@@ -5,7 +5,9 @@ import dev.rehm.lingua.core.dto.request.LlmOption;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.request.LlmToolRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
+import dev.rehm.lingua.core.dto.response.LlmTiming;
 import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.core.dto.response.LlmUsage;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessage;
 import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequest;
 import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequestOption;
@@ -46,12 +48,18 @@ public class OllamaMapper {
                 OllamaMapper.fromProviderConversation(response.message()),
                 response.done(),
                 response.doneReason(),
-                response.promptEvalCount(),
-                response.evalCount(),
-                nanosToMillis(response.promptEvalDuration()),
-                nanosToMillis(response.evalDuration()),
-                nanosToMillis(response.loadDuration()),
-                nanosToMillis(response.totalDuration())
+                new LlmUsage(
+                        response.promptEvalCount(),
+                        response.evalCount(),
+                        null,
+                        null
+                ),
+                new LlmTiming(
+                         nanosToMillis(response.promptEvalDuration()),
+                         nanosToMillis(response.evalDuration()),
+                         nanosToMillis(response.loadDuration()),
+                         nanosToMillis(response.totalDuration())
+                )
         );
     }
 
@@ -61,12 +69,12 @@ public class OllamaMapper {
                 OllamaMapper.fromLlmConversation(response.message()),
                 response.done(),
                 response.doneReason(),
-                response.outputTokens(),
-                response.inputTokens(),
-                response.generationDurationMs(),
-                response.loadDurationMs(),
-                response.promptEvalDurationMs(),
-                response.totalDurationMs()
+                response.usage().outputTokens(),
+                response.usage().inputTokens(),
+                response.timing().generationDurationMs(),
+                response.timing().loadDurationMs(),
+                response.timing().promptEvalDurationMs(),
+                response.timing().totalDurationMs()
         );
     }
 

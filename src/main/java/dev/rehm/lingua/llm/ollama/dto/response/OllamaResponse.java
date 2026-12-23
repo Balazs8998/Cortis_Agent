@@ -10,9 +10,9 @@ public record OllamaResponse(
         @JsonProperty("done_reason")
         String doneReason,
         @JsonProperty("prompt_eval_count")
-        Long promptEvalCount,
+        Integer promptEvalCount,
         @JsonProperty("eval_count")
-        Long evalCount,
+        Integer evalCount,
         @JsonProperty("prompt_eval_duration")
         Long promptEvalDuration,
         @JsonProperty("eval_duration")
