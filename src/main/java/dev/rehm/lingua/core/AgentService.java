@@ -17,6 +17,7 @@ import dev.rehm.lingua.llm.profile.LlmProfileService;
 import dev.rehm.lingua.llm.factory.MessageFactory;
 import dev.rehm.lingua.llm.factory.RequestFactory;
 import dev.rehm.lingua.llm.telemetry.*;
+import dev.rehm.lingua.tool.ToolExecutorService;
 import dev.rehm.lingua.tool.execution.ToolExecutionResult;
 import dev.rehm.lingua.tool.execution.ToolExecutionStatus;
 import org.springframework.stereotype.Service;
@@ -32,17 +33,19 @@ import java.util.Set;
 public class AgentService {
 
     private final LlmProvider llmProvider;
+    private final ToolExecutorService  toolExecutorService;
     private final ConversationService conversationService;
     private final LlmProfileService llmProfileService;
     private final RequestFactory requestFactory;
 
     public AgentService(
-            LlmProvider llmProvider,
+            LlmProvider llmProvider, ToolExecutorService toolExecutorService,
             ConversationService conversationService,
             LlmProfileService llmProfileService,
             RequestFactory requestFactory
     ) {
         this.llmProvider = llmProvider;
+        this.toolExecutorService = toolExecutorService;
         this.conversationService = conversationService;
         this.llmProfileService = llmProfileService;
         this.requestFactory = requestFactory;

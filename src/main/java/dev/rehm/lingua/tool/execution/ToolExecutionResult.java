@@ -5,16 +5,17 @@ import java.util.Map;
 
 public record ToolExecutionResult(
 
+        Integer toolCallIndex,
         String toolName,
         Map<String,Object> arguments,
         Object result,
         ToolExecutionStatus status,
-        Instant executedAt,
-        double durationMs,
-        Long startThreadId,
-        boolean startIsVirtual,
-        Integer toolCallIndex
+        boolean deadlineExceeded,
+        ToolExecutionTelemetry telemetry
+
 
 
 ) {
+
+
 }
