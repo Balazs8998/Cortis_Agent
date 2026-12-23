@@ -10,6 +10,7 @@ import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequest;
 import dev.rehm.lingua.llm.ollama.dto.response.OllamaResponse;
 import dev.rehm.lingua.llm.ollama.mapper.OllamaMapper;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -18,6 +19,7 @@ import java.net.SocketTimeoutException;
 
 
 @Component
+@Primary
 public class OllamaClient implements LlmProvider {
 
     private final RestClient client;
