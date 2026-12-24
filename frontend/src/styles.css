@@ -1,11 +1,92 @@
 html,
 body {
-  width: 100%;
-  height: 100%;
   margin: 0;
+  height: 100%;
 }
-
-body {
-  background: #06101c;
-  color: #eaf2f8;
+:root {
+  color-scheme: dark;
+  --bg: #090b11;
+  --surface: #10131c;
+  --control: #191e2a;
+  --line: #2b3040;
+  --muted: #a2abc1;
+  --dim: #8b96b0;
+  --ink: #f1f4ff;
+  --accent: #a9afff;
+  --cyan: #6ce4f9;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #41495f transparent;
+}
+button,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:disabled,
+select:disabled {
+  cursor: default;
+}
+button,
+a,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+select {
+  transition:
+    background 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+::selection {
+  background: #6265b8;
+  color: white;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: 0.16em;
+}
+.brand img {
+  width: 33px;
+  height: 33px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

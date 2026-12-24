@@ -1,497 +1,661 @@
 <main class="console">
   <header class="topbar">
-    <a class="brand" href="/" (click)="$event.preventDefault(); backToHome()"
-      ><span class="logo">C</span>CORTIS<span class="edition">/ AGENT WORKSPACE</span></a
-    ><span class="session">SESSION {{ conversationId().slice(0, 8) }}</span
-    ><span class="badge">{{ isLoading() ? '◌ REQUEST RUNNING' : '◇ STANDBY' }}</span>
-  </header>
-  <div class="workspace-heading">
-    <div>
-      <p class="eyebrow">CORTIS / DEVELOPER CONSOLE</p>
-      <h1>Inside the conversation<span>.</span></h1>
-    </div>
-    <button (click)="resetLayout()">⊞ Elrendezés visszaállítása</button>
-  </div>
-  <div class="desktop" #desktop>
-    <app-panel #chatPanel title="Agent chat" tag="01 / CONVERSATION">
-      <div class="chat-context">
-        <span class="agent-mark">C</span>
-        <div><strong>CORTIS Agent</strong><small>Saját agent. Közvetlen kapcsolat.</small></div>
-        <span class="pill">HTTP</span>
-      </div>
-      <fieldset class="profile-settings" [disabled]="isLoading()">
-        <legend>Modell és profil</legend>
-        <div class="profile-fields">
-          <label
-            >Modell
-            <select aria-label="Modell" [ngModel]="model()" (ngModelChange)="model.set($event)">
-              @for (name of models; track name) {
-                <option [ngValue]="name">{{ name }}</option>
-              }
-            </select>
-          </label>
-          <label
-            >Működési profil
-            <select
-              aria-label="Működési profil"
-              [disabled]="isLuna()"
-              [ngModel]="isLuna() ? false : think()"
-              (ngModelChange)="think.set($event)"
-            >
-              @if (isLuna()) {
-                <option [ngValue]="false">OpenAI · alapértelmezett</option>
-              } @else {
-                <option [ngValue]="true">Erős gondolkodás</option>
-                <option [ngValue]="false">Normál</option>
-              }
-            </select>
-          </label>
-        </div>
-        <p class="profile-hint">
-          @if (isLuna()) {
-            A Luna használatához OpenAI backend szükséges. A beszélgetés előzményei is
-            az OpenAI-hoz kerülhetnek. Jelenleg csak szöveges csevegés érhető el.
-          } @else if (model() === 'gpt-oss:20b') {
-            GPT-OSS: {{ think() ? 'high' : 'low' }} gondolkodási szint. Teljesen nem kapcsolható ki.
-          } @else {
-            Gondolkodás {{ think() ? 'bekapcsolva' : 'kikapcsolva' }}.
-          }
-          A kiválasztás a következő üzenetre érvényes.
-        </p>
-      </fieldset>
-      <div class="messages" #messageList aria-live="polite" [attr.aria-busy]="isLoading()">
-        @if (!messages().length) {
-          <div class="welcome">
-            <div class="orbit">✳</div>
-            <p class="eyebrow">READY WHEN YOU ARE</p>
-            <h2>Indítsunk egy gondolatot.</h2>
-            <p>A beszélgetés itt kezdődik.<br />A kérés útját a jobb oldalon követheted.</p>
-            <button class="suggestion" (click)="draft.set('Add össze a 24-et és a 18-at.')">
-              ↗ Add össze a 24-et és a 18-at.
-            </button>
-          </div>
-        }
-        @for (m of messages(); track m.id) {
-          <article [class.user]="m.role === 'user'">
-            <div class="message-meta">
-              <b>{{ m.role === 'user' ? 'TE' : 'CORTIS' }}</b><time>{{
-                m.time | date: 'HH:mm:ss'
-              }}</time>
-            </div>
-            <p>{{ m.content || 'Nem érkezett szöveges válasz.' }}</p>
-            @for (issue of m.issues ?? []; track issue) {
-              <p class="response-warning" role="status">⚠ {{ issueLabel(issue) }}</p>
-            }
-            @if (m.failed) {
-              <small class="error">⚠ Nem érkezett válasz</small>
-            }
-          </article>
-        }
-        @if (isLoading()) {
-          <div class="thinking">◌ Az agent dolgozik…</div>
-        }
-      </div>
-      <div class="composer">
-        @if (errorMessage()) {
-          <p class="error" role="alert">{{ errorMessage() }}</p>
-        }
-        <div class="input-wrap">
-          <textarea
-            aria-label="Üzenet a CORTIS-nak"
-            placeholder="Írj a CORTIS-nak…"
-            [ngModel]="draft()"
-            (ngModelChange)="draft.set($event)"
-            (keydown)="onInputKeydown($event)"
-            rows="2"
-          ></textarea
-          ><button
-            class="send"
-            (click)="sendMessage()"
-            [disabled]="isLoading() || !draft().trim()"
-            aria-label="Üzenet küldése"
-          >
-            ↑
-          </button>
-        </div>
-        <div class="composer-hint">
-          <span>ENTER küldés · SHIFT + ENTER új sor</span><span>CORTIS AGENT ↗</span>
-        </div>
-      </div>
-    </app-panel>
-    <app-panel #inspectorPanel title="Agent inspector" tag="02 / OBSERVABILITY">
-      <div class="inspector-toolbar">
-        <div>
-          <span class="live-dot"></span> Browser trace
-          <span class="muted">/ {{ runs().length }} requests</span>
-        </div>
-        <div class="inspector-actions">
-          <button
-            class="expand-inspector"
-            (click)="toggleInspectorLayout()"
-            [attr.aria-pressed]="inspectorExpanded()"
-          >
-            {{ inspectorExpanded() ? '⇤ Normál nézet' : '⇥ Széles nézet' }}
-          </button>
-          <button (click)="exportTrace()" [disabled]="!runs().length">↓ JSON</button>
-        </div>
-      </div>
-      <nav class="tabs" aria-label="Inspector nézetek">
-        @for (t of tabs; track t) {
-          <button
-            [class.active]="tab() === t"
-            [attr.aria-pressed]="tab() === t"
-            (click)="tab.set(t)"
-          >
-            {{ t }}
-          </button>
-        }
-      </nav>
-      <div class="inspector-content">
-        @if (runs().length) {
-          <label class="run-picker"
-            >REQUEST<select
-              aria-label="Vizsgált kérés"
-              [ngModel]="selectedId()"
-              (ngModelChange)="selectedId.set($event)"
-            >
-              @for (r of runs(); track r.id) {
-                <option [ngValue]="r.id">
-                  #{{ r.id }} · {{ r.time | date: 'HH:mm:ss' }} · {{ r.status }}
-                </option>
-              }
-            </select></label
-          >
-        }
-        @switch (tab()) {
-          @case ('Overview') {
-            <div class="section-label">EXECUTION OVERVIEW <span>HTTP SCOPE</span></div>
-            <div class="metrics">
-              <div>
-                <small>REQUEST STATUS</small
-                ><strong [class.error]="selected()?.status === 'Failed'">{{
-                  selected()?.status ?? 'Ready'
-                }}</strong
-                ><span>{{
-                  selected() ? 'Böngészőben megfigyelt állapot' : 'Várakozás az első kérésre'
-                }}</span>
-              </div>
-              <div>
-                <small>ROUND TRIP</small
-                ><strong>{{ selected()?.duration ?? '—' }}<em>ms</em></strong
-                ><span>Teljes HTTP-válaszidő</span>
-              </div>
-              <div>
-                <small>REMAINING ITERATIONS</small
-                ><strong>{{ selected()?.remainingIterations ?? '—' }}</strong>
-              </div>
-              <div>
-                <small>REMAINING TOOLS</small
-                ><strong>{{ selected()?.remainingToolCalls ?? '—' }}</strong>
-              </div>
-              <div class="termination-reason">
-                <small>AGENT TERMINATION REASON</small>
-                <strong
-                  [class.error]="
-                    selected()?.response?.agentTerminationReason === 'ITERATION_LIMIT_REACHED' ||
-                    selected()?.response?.agentTerminationReason === 'TOOL_LIMIT_REACHED'
-                  "
-                >
-                  {{ selected()?.response?.agentTerminationReason ?? '-' }}
-                </strong>
-                <span>Agent végrehajtásának lezárási oka</span>
-              </div>
-            </div>
-            @if (selected(); as run) {
-              <div class="section-label spaced">
-                REQUEST PROFILE <span>ELKÜLDÖTT BEÁLLÍTÁSOK</span>
-              </div>
-              <dl class="profile-summary">
-                <div>
-                  <dt>Modell</dt>
-                  <dd>{{ run.request.model }}</dd>
-                </div>
-                <div>
-                  <dt>Agent profil</dt>
-                  <dd>{{ profileLabel(run.request.model, run.request.think) }}</dd>
-                </div>
-                <div>
-                  <dt>Modell lezárási oka</dt>
-                  <dd>{{ finalDoneReason(run.response) ?? '—' }}</dd>
-                </div>
-                <div>
-                  <dt>Beszélgetés</dt>
-                  <dd>{{ run.response?.conversationId ?? run.request.conversationId }}</dd>
-                </div>
-              </dl>
-              <p class="muted">
-                A lezáró profilt a backend választja szükség esetén. A válasz nem tartalmazza a
-                ténylegesen használt profil paramétereit.
-              </p>
-            }
-            <div class="section-label spaced">CONNECTION MAP</div>
-            <div class="connection">
-              <span>Browser</span><i>→</i><span>Spring agent</span><i>→</i><span title="A backend által jelentett szolgáltató">{{ reportedProviders() }}</span>
-            </div>
-            <div class="notice">
-              <b>◈ Agent execution telemetry</b>
-              <p>
-                A futás végén rendelkezésre állnak a toolhívások, az eredmények és a budgetértékek.
-                A részleteket a Tools fülön vizsgálhatod. A valós idejű eseménykövetés még nem
-                aktív.
-              </p>
-            </div>
-            <details open>
-              <summary>
-                Diagnostics <span>{{ selectedIssues().length }} modelljelzés</span>
-              </summary>
-              @if (selected()?.error; as error) {
-                <p class="diagnostic error">A kiválasztott kérés sikertelen.</p>
-                <pre>{{ error | json }}</pre>
-              } @else if (selected()?.status === 'Running') {
-                <p class="diagnostic">
-                  A kérés folyamatban van; diagnosztika a válasz után érkezik.
-                </p>
-              } @else if (selected()?.response; as response) {
-                @if (response.agentTerminationReason !== 'COMPLETED') {
-                  <p class="diagnostic response-warning">
-                    ⚠ Az agent limit miatt állt le: {{ response.agentTerminationReason }}. A feladat
-                    részben maradhatott kész.
-                  </p>
-                }
-                @for (issue of selectedIssues(); track issue) {
-                  <p class="diagnostic response-warning">
-                    ⚠ {{ issueLabel(issue) }} <code>{{ issue }}</code>
-                  </p>
-                } @empty {
-                  <p class="diagnostic">Nincs jelzett modellválasz-probléma.</p>
-                }
-              } @else {
-                <p class="diagnostic">Várakozás az első kérésre.</p>
-              }
-            </details>
-          }
-          @case ('Messages') {
-            <div class="section-label">
-              BROWSER CONVERSATION
-              <select
-                aria-label="Üzenetszerep szűrése"
-                [ngModel]="role()"
-                (ngModelChange)="role.set($event)"
-              >
-                <option value="all">All roles</option>
-                <option value="user">User</option>
-                <option value="assistant">Assistant</option>
-              </select>
-            </div>
-            <p class="muted">Csak az ezen az oldalon küldött és fogadott üzenetek.</p>
-            @for (m of filteredMessages(); track m.id) {
-              <details>
-                <summary>
-                  <span class="role">{{ m.role }}</span> #{{ m.id }} ·
-                  {{ m.time | date: 'HH:mm:ss' }}
-                </summary>
-                <pre>{{ m.content }}</pre>
-              </details>
-            } @empty {
-              <div class="empty">Még nincs megjeleníthető üzenet.</div>
-            }
-          }
-          @case ('LLM Usage') {
-            <app-llm-telemetry-panel
-              [response]="selected()?.response"
-              [running]="selected()?.status === 'Running'"
-            />
-          }
-          @case ('Timeline') {
-            <app-llm-telemetry-panel
-              mode="timeline"
-              [response]="selected()?.response"
-              [running]="selected()?.status === 'Running'"
-            />
-            <div class="section-label spaced">HTTP REQUEST HISTORY</div>
-            @for (r of runs(); track r.id) {
-              <div class="timeline-item">
-                <small>{{ r.time | date: 'HH:mm:ss' }}</small><b
-                  >#{{ r.id }} · POST /api/agent/chat</b
-                ><span>{{ r.status }} · {{ r.duration ?? '…' }} ms</span
-                ><button (click)="selectedId.set(r.id); tab.set('Raw')">Kérés részletei ↗</button>
-              </div>
-            } @empty {
-              <div class="empty">
-                Az első küldés után itt jelenik meg a kérés és annak eredménye.
-              </div>
-            }
-          }
-          @case ('Tools') {
-            <div class="section-label">
-              TOOL EXECUTION INSPECTOR
-              <span>AGENT TELEMETRY</span>
-            </div>
-
-            @if (selected(); as run) {
-              <div class="metrics">
-                <div>
-                  <small>TOOL CALLS</small>
-                  <strong>{{ run.response?.toolCalls ?? '—' }}</strong>
-                  <span>Total requested calls</span>
-                </div>
-
-                <div>
-                  <small>SUCCESSFUL</small>
-                  <strong>{{ run.response?.successful ?? '—' }}</strong>
-                  <span>Successful executions</span>
-                </div>
-
-                <div>
-                  <small>FAILED</small>
-                  <strong [class.error]="(run.response?.failed ?? 0) > 0">
-                    {{ run.response?.failed ?? '—' }}
-                  </strong>
-                  <span>Failed executions</span>
-                </div>
-
-                <div>
-                  <small>REMAINING TOOLS</small>
-                  <strong>{{ run.remainingToolCalls ?? '—' }}</strong>
-                  <span>Available tool budget</span>
-                </div>
-              </div>
-
-              <div class="section-label spaced">
-                EXECUTION HISTORY
-                <span> {{ selectedToolExecutions().length }} ENTRIES </span>
-              </div>
-
-              @for (tool of selectedToolExecutions(); track $index) {
-                <details class="tool-execution">
-                  <summary>
-                    <span class="role"> #{{ $index + 1 }} </span>
-
-                    <strong>{{ tool.toolName }}</strong>
-
-                    <span
-                      class="tool-status"
-                      [class.error]="
-                        tool.status === 'FAILED' ||
-                        tool.status === 'TIMEOUT' ||
-                        tool.status === 'REJECTED'
-                      "
-                    >
-                      {{ tool.status }}
-                    </span>
-                  </summary>
-
-                  <div class="tool-details">
-                    <div class="tool-metadata">
-                      <div>
-                        <small>EXECUTED AT</small>
-                        <strong>
-                          {{ (tool.telemetry.startedAt | date: 'HH:mm:ss.SSS') ?? '—' }}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>DURATION</small>
-                        <strong>{{ tool.telemetry.durationMs }} ms</strong>
-                      </div>
-
-                      <div>
-                        <small>STATUS</small>
-                        <strong
-                          [class.error]="
-                            tool.status === 'FAILED' ||
-                            tool.status === 'TIMEOUT' ||
-                            tool.status === 'REJECTED'
-                          "
-                        >
-                          {{ tool.status }}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>TOOL CALL INDEX</small>
-                        <strong>{{ tool.toolCallIndex ?? '—' }}</strong>
-                      </div>
-
-                      <div>
-                        <small>DEADLINE EXCEEDED</small>
-                        <strong>{{ tool.deadlineExceeded == null ? '—' : tool.deadlineExceeded ? 'Yes' : 'No' }}</strong>
-                      </div>
-
-                      <div>
-                        <small>THREAD ID</small>
-                        <strong>{{ tool.telemetry.startThreadId ?? '—' }}</strong>
-                      </div>
-
-                      <div>
-                        <small>VIRTUAL THREAD</small>
-                        <strong>{{
-                          tool.telemetry.startThreadId == null ? '—' : tool.telemetry.startIsVirtual ? 'Yes' : 'No'
-                        }}</strong>
-                      </div>
-                    </div>
-
-                    <div class="section-label spaced">ARGUMENTS</div>
-
-                    <pre>{{ tool.arguments | json }}</pre>
-
-                    <div class="section-label spaced">EXECUTION RESULT</div>
-
-                    <pre>{{ tool.result | json }}</pre>
-                  </div>
-                </details>
-              } @empty {
-                <div class="empty">
-                  <div class="orbit">⌘</div>
-                  <h2>No tool executions</h2>
-
-                  @if (run.status === 'Running') {
-                    <p>Az agent még dolgozik. A toolhívások a válasz beérkezésekor jelennek meg.</p>
-                  } @else {
-                    <p>Ehhez a futáshoz nem érkezett toolvégrehajtási adat.</p>
-                  }
-                </div>
-              }
-            } @else {
-              <div class="empty">
-                <div class="orbit">⌘</div>
-                <h2>Tool inspector</h2>
-                <p>Küldj egy üzenetet az agentnek a végrehajtási adatok megtekintéséhez.</p>
-              </div>
-            }
-          }
-
-          @case ('Raw') {
-            <div class="section-label">HTTP PAYLOAD <span>POST /api/agent/chat</span></div>
-            @if (selected(); as r) {
-              <details open>
-                <summary>Request JSON</summary>
-                <pre>{{ r.request | json }}</pre>
-              </details>
-              <details open>
-                <summary>{{ r.error ? 'Error' : 'Response JSON' }}</summary>
-                <pre>{{ r.error ?? r.response ?? 'Várakozás a válaszra…' | json }}</pre>
-              </details>
-            } @else {
-              <div class="empty">Küldj egy üzenetet a payload megtekintéséhez.</div>
-            }
-          }
-        }
-      </div>
-      <footer class="inspector-footer">
-        <span>◈ CLIENT-SIDE INSPECTION</span><span>TRACE / v1</span>
-      </footer>
-    </app-panel>
-  </div>
-  <footer class="dock">
-    <div>
-      <button (click)="chatPanel.restore()" [class.minimized]="chatPanel.minimized()">
-        ▣ Chat {{ chatPanel.minimized() ? '↥' : '' }}</button
-      ><button (click)="inspectorPanel.restore()" [class.minimized]="inspectorPanel.minimized()">
-        ⌘ Inspector {{ inspectorPanel.minimized() ? '↥' : '' }}
+    <a
+      class="brand"
+      href="/"
+      title="CORTIS kezdőlap"
+      (click)="$event.preventDefault(); backToHome()"
+    >
+      <img src="cortis.svg" alt="" /><span>CORTIS</span>
+    </a>
+    <nav class="modes" aria-label="Munkafelület">
+      <button (click)="show('chat')" [attr.aria-pressed]="view() === 'chat'">
+        <app-icon name="chat" />Chat
+      </button>
+      @if (!narrow()) {
+        <button
+          (click)="show('split')"
+          [attr.aria-pressed]="view() === 'split'"
+          title="Osztott nézet visszaállítása"
+        >
+          <app-icon name="split" />Osztott
+        </button>
+      }
+      <button (click)="show('inspect')" [attr.aria-pressed]="view() === 'inspect'">
+        <app-icon name="inspect" />Inspector
+      </button>
+      @if (!narrow()) {
+        <button
+          (click)="show('float')"
+          [attr.aria-pressed]="view() === 'float'"
+          title="Mozgatható ablakok · újbóli kattintással visszaállíthatod"
+          aria-label="Mozgatható ablakok"
+        >
+          <app-icon name="float" />
+        </button>
+      }
+    </nav>
+    <div class="session">
+      <button
+        class="session-id"
+        [title]="'Azonosító másolása · ' + conversationId()"
+        (click)="copy(conversationId(), 0)"
+      >
+        {{ conversationId().slice(0, 8) }} <app-icon [name]="copied() === 0 ? 'check' : 'copy'" />
+      </button>
+      <button
+        class="new"
+        [disabled]="isLoading() || creating()"
+        (click)="newChat()"
+        aria-label="Új chat"
+        title="Új chat"
+      >
+        <app-icon name="add" /><span>{{ creating() ? 'Indítás…' : 'Új chat' }}</span>
       </button>
     </div>
-    <span>Húzd a fejlécet · Méretezz a jobb alsó saroknál</span
-    ><span class="edition">CORTIS / WORKSPACE 01</span>
-  </footer>
+  </header>
+  @if (view() === 'float' && (chatPanel.minimized() || inspectorPanel.minimized())) {
+    <nav class="restore" aria-label="Ablak visszaállítása">
+      @if (chatPanel.minimized()) {
+        <button (click)="chatPanel.restore()">Chat visszaállítása</button>
+      }
+      @if (inspectorPanel.minimized()) {
+        <button (click)="inspectorPanel.restore()">Inspector visszaállítása</button>
+      }
+    </nav>
+  }
+  @if (copyError()) {
+    <button class="error" (click)="copyError.set('')">{{ copyError() }} ×</button>
+  }
+  <div
+    #desktop
+    class="desktop"
+    [attr.data-view]="view()"
+    [style.--split]="split() + '%'"
+    [class.dragging]="dragging()"
+  >
+    <app-panel
+      #chatPanel
+      class="chat-pane"
+      [inert]="view() === 'inspect'"
+      [floating]="view() === 'float'"
+      title="Chat"
+    >
+      <section class="conversation" aria-label="Chat">
+        <fieldset
+          class="profile-settings"
+          aria-label="A következő üzenet beállításai"
+          [disabled]="isLoading() || creating()"
+        >
+          <div class="profile-fields">
+            <label>
+              <app-icon [name]="provider() === 'OLLAMA' ? 'server' : 'cloud'" />
+              <span>Provider</span>
+              <select
+                aria-label="Provider"
+                [ngModel]="provider()"
+                (ngModelChange)="provider.set($event)"
+              >
+                <option value="OLLAMA">Ollama</option>
+                <option value="OPENAI">OpenAI</option>
+              </select>
+              <app-icon name="chevron" />
+            </label>
+            <label>
+              <app-icon name="cube" />
+              <span>Modell</span>
+              <select
+                aria-label="Modell"
+                [disabled]="provider() === 'OPENAI'"
+                [ngModel]="profile().model"
+                (ngModelChange)="model.set($event)"
+              >
+                @for (name of models(); track name) {
+                  <option [value]="name">{{ name }}</option>
+                }
+              </select>
+              <app-icon name="chevron" />
+            </label>
+            <label>
+              <app-icon name="sliders" />
+              <span>Profil</span>
+              <select
+                aria-label="Működési profil"
+                [disabled]="provider() === 'OPENAI'"
+                [ngModel]="profile().think"
+                (ngModelChange)="think.set($event)"
+              >
+                @if (provider() === 'OPENAI') {
+                  <option [ngValue]="false">Alapértelmezett</option>
+                } @else {
+                  <option [ngValue]="true">Erős gondolkodás</option>
+                  <option [ngValue]="false">Normál</option>
+                }
+              </select>
+              <app-icon name="chevron" />
+            </label>
+          </div>
+          @if (incompatibleHistory()) {
+            <p class="profile-hint response-warning" role="alert">
+              Ez a beszélgetés eszközhívást tartalmaz. Az OpenAI használatához indíts új chatet,
+              vagy válts vissza Ollamára.
+            </p>
+          } @else if (provider() === 'OPENAI') {
+            <p class="profile-hint" role="status">
+              Az OpenAI az előzményeket is megkaphatja. Csak szöveges csevegés érhető el.
+            </p>
+          } @else if (model() === 'gpt-oss:20b') {
+            <p class="profile-hint">
+              GPT-OSS · {{ think() ? 'high' : 'low' }} gondolkodási szint. Teljesen nem kapcsolható
+              ki.
+            </p>
+          }
+        </fieldset>
+        <div class="messages" #messageList aria-live="polite" [attr.aria-busy]="isLoading()">
+          @if (!messages().length) {
+            <div class="welcome">
+              <app-orb />
+              <h1>Miben segíthetek?</h1>
+              <div class="suggestions">
+                @for (s of suggestions; track s.label) {
+                  <button (click)="suggest(s.prompt)" [title]="s.prompt">
+                    <app-icon [name]="s.icon" />{{ s.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          @for (m of messages(); track m.id) {
+            <article [class.user]="m.role === 'user'">
+              <div class="message-meta">
+                @if (m.role === 'assistant') {
+                  <img src="cortis.svg" width="21" alt="" />
+                }
+                <b>{{ m.role === 'user' ? 'Te' : 'CORTIS' }}</b>
+                @if (m.model) {
+                  <span class="model-name" title="Kért modell">{{ m.model }}</span>
+                }
+                <time>{{ m.time | date: 'HH:mm:ss' }}</time>
+                <button
+                  (click)="inspect(m.runId)"
+                  [attr.aria-label]="'Kérés vizsgálata #' + m.runId"
+                  title="Megnyitás az inspectorban"
+                >
+                  <app-icon name="inspect" />#{{ m.runId }}
+                </button>
+                @if (m.content) {
+                  <button
+                    (click)="copy(m.content, m.id)"
+                    aria-label="Szöveg másolása"
+                    title="Szöveg másolása"
+                  >
+                    <app-icon [name]="copied() === m.id ? 'check' : 'copy'" />
+                  </button>
+                }
+              </div>
+              @if (m.role === 'assistant') {
+                <app-assistant-text [text]="m.content || 'Nem érkezett szöveges válasz.'" />
+              } @else {
+                <p>{{ m.content }}</p>
+              }
+              @for (issue of m.issues ?? []; track issue) {
+                <p class="response-warning" role="status">⚠ {{ issueLabel(issue) }}</p>
+              }
+              @if (m.failed) {
+                <small class="error">⚠ Nem érkezett válasz</small>
+              }
+            </article>
+          }
+          @if (isLoading()) {
+            <div class="thinking" role="status">
+              <i></i><i></i><i></i>{{ profile().model }} válaszol…
+            </div>
+          }
+        </div>
+        <div class="composer">
+          @if (errorMessage()) {
+            <p class="error" role="alert">{{ errorMessage() }}</p>
+          }
+          <div class="input-wrap">
+            <textarea
+              #editor
+              rows="1"
+              aria-label="Üzenet a CORTIS-nak"
+              placeholder="Írj a Cortisnak…"
+              [value]="draft()"
+              (input)="draft.set(editor.value)"
+              (keydown)="onInputKeydown($event)"
+              [attr.aria-invalid]="draft().length > maxLength"
+              [readOnly]="creating()"
+            ></textarea>
+            <button
+              class="send"
+              (click)="sendMessage()"
+              [disabled]="!canSend()"
+              aria-label="Üzenet küldése"
+            >
+              <app-icon name="arrow" />
+            </button>
+          </div>
+          <div class="composer-hint">
+            <span><kbd>Enter</kbd> küldés <kbd>Shift + Enter</kbd> új sor</span>
+            <span [class.error]="draft().length > maxLength">
+              @if (draft().length > maxLength) {
+                Túl hosszú ·
+              }
+              {{ draft().length }} / 10 000</span
+            >
+          </div>
+        </div>
+      </section>
+    </app-panel>
+    <div
+      role="separator"
+      aria-label="Panelek szélessége"
+      aria-orientation="vertical"
+      class="divider"
+      [attr.tabindex]="view() === 'split' ? 0 : -1"
+      aria-valuemin="36"
+      aria-valuemax="64"
+      [attr.aria-valuenow]="split()"
+      (pointerdown)="startResize($event)"
+      (pointermove)="resize($event)"
+      (lostpointercapture)="dragging.set(false)"
+      (keydown)="resizeKey($event)"
+      (dblclick)="split.set(58)"
+      title="Húzd a méretezéshez · dupla kattintás a visszaállításhoz"
+    ></div>
+    <app-panel
+      #inspectorPanel
+      class="inspector-pane"
+      [inert]="view() === 'chat'"
+      [floating]="view() === 'float'"
+      title="Inspector"
+    >
+      <section class="inspector" aria-label="Inspector">
+        <div class="inspector-toolbar">
+          <h2><app-icon name="inspect" />Inspector</h2>
+          @if (runs().length) {
+            <select
+              aria-label="Vizsgált kérés"
+              [ngModel]="selectedId()"
+              (ngModelChange)="selectedId.set($event); content.scrollTop = 0"
+            >
+              @for (r of runs(); track r.id) {
+                <option [ngValue]="r.id">#{{ r.id }} · {{ r.time | date: 'HH:mm:ss' }}</option>
+              }
+            </select>
+          } @else {
+            <span class="muted">0 kérés</span>
+          }
+          <button
+            (click)="exportTrace()"
+            [disabled]="!runs().length"
+            aria-label="JSON exportálása"
+            title="Összes kérés és válasz letöltése"
+          >
+            <app-icon name="download" />JSON
+          </button>
+        </div>
+        <nav class="tabs" aria-label="Inspector nézetek">
+          @for (t of tabs; track t) {
+            <button
+              [class.active]="tab() === t"
+              [attr.aria-pressed]="tab() === t"
+              (click)="tab.set(t); content.scrollTop = 0"
+            >
+              {{ t }}
+            </button>
+          }
+        </nav>
+        <div class="inspector-content" #content>
+          @switch (tab()) {
+            @case ('Overview') {
+              @let run = selected();
+              @let target = run?.request?.provider ?? provider();
+              <div
+                class="status-block"
+                [class.busy]="run?.status === 'Running'"
+                [class.caution]="run?.status === 'Failed' || run?.status === 'Warning'"
+              >
+                <div>
+                  <div class="section-label">Kérés állapota</div>
+                  <strong><i></i>{{ run ? runLabel[run.status] : 'Készenlét' }}</strong>
+                </div>
+                <svg class="wave" viewBox="0 0 180 56" aria-hidden="true">
+                  @for (h of waveform; track $index) {
+                    <path
+                      [attr.d]="'M' + ($index * 4 + 2) + ' ' + (28 - h) + 'v' + h * 2"
+                      [style.animation-delay.ms]="-$index * 84"
+                    />
+                  }
+                </svg>
+              </div>
+              @if (mismatch()) {
+                <p class="response-warning" role="status">
+                  A backend a kérttől eltérő providert jelentett. Kért érték:
+                  {{ run?.request?.provider }}, telemetria: {{ reportedProviders() }}.
+                </p>
+              }
+              <div class="metrics">
+                <div>
+                  <small><app-icon name="timer" />HTTP-válaszidő</small
+                  ><strong>{{ run?.duration ?? '—' }}<em>ms</em></strong>
+                </div>
+                <div>
+                  <small><app-icon name="tools" />Eszközhívások</small
+                  ><strong>{{ run?.response?.toolCalls ?? '—' }}</strong>
+                </div>
+                <div>
+                  <small><app-icon name="repeat" />Hátralévő iterációk</small
+                  ><strong>{{ run?.remainingIterations ?? '—' }}</strong>
+                </div>
+                <div>
+                  <small><app-icon name="token" />Eszközkeret</small
+                  ><strong>{{ run?.remainingToolCalls ?? '—' }}</strong>
+                </div>
+              </div>
+              <div class="termination-reason">
+                <span>Lezárás oka</span
+                ><code>{{ run?.response?.agentTerminationReason ?? '—' }}</code>
+              </div>
+              <div class="section-label spaced">
+                {{ run ? 'Kért útvonal' : 'Tervezett útvonal' }}
+              </div>
+              <div class="connection" [class.busy]="run?.status === 'Running'">
+                <div><app-icon name="monitor" />Böngésző</div>
+                <i></i>
+                <div><app-icon name="cpu" />Spring Agent</div>
+                <i></i>
+                <div>
+                  <app-icon [name]="target === 'OPENAI' ? 'cloud' : 'server'" />{{
+                    target === 'OPENAI' ? 'OpenAI' : 'Ollama'
+                  }}
+                </div>
+              </div>
+              @if (run) {
+                <dl class="profile-summary">
+                  <div>
+                    <dt>Kért provider</dt>
+                    <dd>{{ run.request.provider }}</dd>
+                  </div>
+                  <div>
+                    <dt>Backend telemetria</dt>
+                    <dd>{{ reportedProviders() }}</dd>
+                  </div>
+                  <div>
+                    <dt>Modell</dt>
+                    <dd>{{ run.request.model }}</dd>
+                  </div>
+                  <div>
+                    <dt>Agent profil</dt>
+                    <dd>{{ profileLabel(run.request.model, run.request.think) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Modell lezárási oka</dt>
+                    <dd>{{ finalDoneReason(run.response) ?? '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Beszélgetés</dt>
+                    <dd>{{ run.response?.conversationId ?? run.request.conversationId }}</dd>
+                  </div>
+                </dl>
+              }
+              <details open class="diagnostics">
+                <summary>
+                  <app-icon name="terminal" />Diagnosztika
+                  <span>{{ selectedIssues().length }} modelljelzés</span>
+                </summary>
+                @if (run?.error; as error) {
+                  <p class="diagnostic error">A kiválasztott kérés sikertelen.</p>
+                  <pre>{{ error | json }}</pre>
+                } @else if (run?.status === 'Running') {
+                  <p class="diagnostic">A diagnosztika a válasszal érkezik.</p>
+                } @else if (run?.response; as response) {
+                  @if (
+                    response.agentTerminationReason &&
+                    response.agentTerminationReason !== 'COMPLETED'
+                  ) {
+                    <p class="diagnostic response-warning">
+                      A futás megszakadt ({{ response.agentTerminationReason }}). A feladat részben
+                      maradhatott kész.
+                    </p>
+                  }
+                  @for (issue of selectedIssues(); track issue) {
+                    <p class="diagnostic response-warning">
+                      ⚠ {{ issueLabel(issue) }} <code>{{ issue }}</code>
+                    </p>
+                  } @empty {
+                    <p class="diagnostic">Nincs jelzett modellválasz-probléma.</p>
+                  }
+                } @else {
+                  <p class="diagnostic">Várakozás az első kérésre.</p>
+                }
+              </details>
+            }
+            @case ('Messages') {
+              <div class="section-label">
+                BROWSER CONVERSATION
+                <select
+                  aria-label="Üzenetszerep szűrése"
+                  [ngModel]="role()"
+                  (ngModelChange)="role.set($event)"
+                >
+                  <option value="all">All roles</option>
+                  <option value="user">User</option>
+                  <option value="assistant">Assistant</option>
+                </select>
+              </div>
+              <p class="muted">Csak az ezen az oldalon küldött és fogadott üzenetek.</p>
+              @for (m of filteredMessages(); track m.id) {
+                <details>
+                  <summary>
+                    <span class="role">{{ m.role }}</span> #{{ m.id }} ·
+                    {{ m.time | date: 'HH:mm:ss' }}
+                  </summary>
+                  <pre>{{ m.content }}</pre>
+                </details>
+              } @empty {
+                <div class="empty">Még nincs megjeleníthető üzenet.</div>
+              }
+            }
+            @case ('LLM Usage') {
+              <app-llm-telemetry-panel
+                [response]="selected()?.response"
+                [running]="selected()?.status === 'Running'"
+              />
+            }
+            @case ('Timeline') {
+              <app-llm-telemetry-panel
+                mode="timeline"
+                [response]="selected()?.response"
+                [running]="selected()?.status === 'Running'"
+              />
+              <div class="section-label spaced">HTTP REQUEST HISTORY</div>
+              @for (r of runs(); track r.id) {
+                <div class="timeline-item">
+                  <small>{{ r.time | date: 'HH:mm:ss' }}</small
+                  ><b>#{{ r.id }} · POST /api/agent/chat</b
+                  ><span>{{ r.status }} · {{ r.duration ?? '…' }} ms</span
+                  ><button (click)="selectedId.set(r.id); tab.set('Raw'); content.scrollTop = 0">
+                    Kérés részletei ↗
+                  </button>
+                </div>
+              } @empty {
+                <div class="empty">
+                  Az első küldés után itt jelenik meg a kérés és annak eredménye.
+                </div>
+              }
+            }
+            @case ('Tools') {
+              <div class="section-label">
+                TOOL EXECUTION INSPECTOR
+                <span>AGENT TELEMETRY</span>
+              </div>
+
+              @if (selected(); as run) {
+                <div class="metrics">
+                  <div>
+                    <small>TOOL CALLS</small>
+                    <strong>{{ run.response?.toolCalls ?? '—' }}</strong>
+                    <span>Total requested calls</span>
+                  </div>
+
+                  <div>
+                    <small>SUCCESSFUL</small>
+                    <strong>{{ run.response?.successful ?? '—' }}</strong>
+                    <span>Successful executions</span>
+                  </div>
+
+                  <div>
+                    <small>FAILED</small>
+                    <strong [class.error]="(run.response?.failed ?? 0) > 0">
+                      {{ run.response?.failed ?? '—' }}
+                    </strong>
+                    <span>Failed executions</span>
+                  </div>
+
+                  <div>
+                    <small>REMAINING TOOLS</small>
+                    <strong>{{ run.remainingToolCalls ?? '—' }}</strong>
+                    <span>Available tool budget</span>
+                  </div>
+                </div>
+
+                <div class="section-label spaced">
+                  EXECUTION HISTORY
+                  <span> {{ selectedToolExecutions().length }} ENTRIES </span>
+                </div>
+
+                @for (tool of selectedToolExecutions(); track $index) {
+                  <details class="tool-execution">
+                    <summary>
+                      <span class="role"> #{{ $index + 1 }} </span>
+
+                      <strong>{{ tool.toolName }}</strong>
+
+                      <span
+                        class="tool-status"
+                        [class.error]="
+                          tool.status === 'FAILED' ||
+                          tool.status === 'TIMEOUT' ||
+                          tool.status === 'REJECTED'
+                        "
+                      >
+                        {{ tool.status }}
+                      </span>
+                    </summary>
+
+                    <div class="tool-details">
+                      <div class="tool-metadata">
+                        <div>
+                          <small>EXECUTED AT</small>
+                          <strong>
+                            {{ (tool.telemetry.startedAt | date: 'HH:mm:ss.SSS') ?? '—' }}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <small>DURATION</small>
+                          <strong>{{ tool.telemetry.durationMs }} ms</strong>
+                        </div>
+
+                        <div>
+                          <small>STATUS</small>
+                          <strong
+                            [class.error]="
+                              tool.status === 'FAILED' ||
+                              tool.status === 'TIMEOUT' ||
+                              tool.status === 'REJECTED'
+                            "
+                          >
+                            {{ tool.status }}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <small>TOOL CALL INDEX</small>
+                          <strong>{{ tool.toolCallIndex ?? '—' }}</strong>
+                        </div>
+
+                        <div>
+                          <small>DEADLINE EXCEEDED</small>
+                          <strong>{{
+                            tool.deadlineExceeded == null
+                              ? '—'
+                              : tool.deadlineExceeded
+                                ? 'Yes'
+                                : 'No'
+                          }}</strong>
+                        </div>
+
+                        <div>
+                          <small>THREAD ID</small>
+                          <strong>{{ tool.telemetry.startThreadId ?? '—' }}</strong>
+                        </div>
+
+                        <div>
+                          <small>VIRTUAL THREAD</small>
+                          <strong>{{
+                            tool.telemetry.startThreadId == null
+                              ? '—'
+                              : tool.telemetry.startIsVirtual
+                                ? 'Yes'
+                                : 'No'
+                          }}</strong>
+                        </div>
+                      </div>
+
+                      <div class="section-label spaced">ARGUMENTS</div>
+
+                      <pre>{{ tool.arguments | json }}</pre>
+
+                      <div class="section-label spaced">EXECUTION RESULT</div>
+
+                      <pre>{{ tool.result | json }}</pre>
+                    </div>
+                  </details>
+                } @empty {
+                  <div class="empty">
+                    <app-icon name="tools" />
+                    <h2>No tool executions</h2>
+
+                    @if (run.status === 'Running') {
+                      <p>
+                        Az agent még dolgozik. A toolhívások a válasz beérkezésekor jelennek meg.
+                      </p>
+                    } @else {
+                      <p>Ehhez a futáshoz nem érkezett toolvégrehajtási adat.</p>
+                    }
+                  </div>
+                }
+              } @else {
+                <div class="empty">
+                  <app-icon name="tools" />
+                  <h2>Tool inspector</h2>
+                  <p>Küldj egy üzenetet az agentnek a végrehajtási adatok megtekintéséhez.</p>
+                </div>
+              }
+            }
+
+            @case ('Raw') {
+              <div class="section-label">HTTP PAYLOAD <span>POST /api/agent/chat</span></div>
+              @if (selected(); as r) {
+                <details open>
+                  <summary>Request JSON</summary>
+                  <pre>{{ r.request | json }}</pre>
+                </details>
+                <details open>
+                  <summary>{{ r.error ? 'Error' : 'Response JSON' }}</summary>
+                  <pre>{{ r.error ?? r.response ?? 'Várakozás a válaszra…' | json }}</pre>
+                </details>
+              } @else {
+                <div class="empty">Küldj egy üzenetet a payload megtekintéséhez.</div>
+              }
+            }
+          }
+        </div>
+      </section></app-panel
+    >
+  </div>
 </main>

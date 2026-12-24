@@ -1,3 +1,4 @@
+import { Orb } from '../workspace/orb';
 
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -7,12 +8,11 @@ import { OllamaChatService } from '../service/ollama-chat.service';
 
 @Component({
   selector: 'app-home',
-  imports: [],
+  imports: [Orb],
   templateUrl: './home.html',
-  styleUrl: './home.css'
+  styleUrl: './home.css',
 })
 export class Home {
-
   private readonly router = inject(Router);
   private readonly chatService = inject(OllamaChatService);
 
@@ -20,7 +20,6 @@ export class Home {
   readonly errorMessage = signal('');
 
   createNewChat(): void {
-
     if (this.isLoading()) {
       return;
     }
@@ -28,25 +27,21 @@ export class Home {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.chatService.createConversation()
-      .pipe(
-        finalize(() => this.isLoading.set(false))
-      )
+    this.chatService
+      .createConversation()
+      .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: conversationId => {
-          void this.router.navigate([
-            '/chat',
-            conversationId
-          ]);
+        next: (conversationId) => {
+          void this.router.navigate(['/chat', conversationId]);
         },
 
-        error: error => {
+        error: (error) => {
           console.error('Conversation creation failed:', error);
 
           this.errorMessage.set(
-            'Nem sikerült új beszélgetést létrehozni. Ellenőrizd a backend kapcsolatát.'
+            'Nem sikerült új beszélgetést létrehozni. Ellenőrizd a backend kapcsolatát.',
           );
-        }
+        },
       });
   }
 }

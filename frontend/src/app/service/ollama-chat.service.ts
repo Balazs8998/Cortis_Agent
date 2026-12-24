@@ -4,15 +4,17 @@ import { Observable, map } from 'rxjs';
 import type { TelemetryResponse } from '../chat/telemetry/llm-telemetry';
 
 export const LUNA_MODEL = 'gpt-6-luna';
-export const LLM_MODELS = ['qwen3.5:4b', 'qwen3:8b', 'gpt-oss:20b', LUNA_MODEL] as const;
-export type LlmModel = (typeof LLM_MODELS)[number];
+export const OLLAMA_MODELS = ['qwen3.5:4b', 'qwen3:8b', 'gpt-oss:20b'] as const;
+export type OllamaModel = (typeof OLLAMA_MODELS)[number];
+export type LlmModel = OllamaModel | typeof LUNA_MODEL;
+export type LlmProfile =
+  | { provider: 'OLLAMA'; model: OllamaModel; think: boolean }
+  | { provider: 'OPENAI'; model: typeof LUNA_MODEL; think: false };
 
-export interface ChatRequest {
+export type ChatRequest = LlmProfile & {
   conversationId: string;
   message: string;
-  model: LlmModel;
-  think: boolean;
-}
+};
 
 export interface ChatResponse extends TelemetryResponse {
   conversationId?: string;
@@ -80,19 +82,7 @@ export class OllamaChatService {
     );
   }
 
-  sendMessage(
-    conversationId: string,
-    message: string,
-    model: LlmModel = 'qwen3.5:4b',
-    think: boolean = true,
-  ): Observable<ChatResponse> {
-    const request: ChatRequest = {
-      conversationId,
-      message,
-      model,
-      think,
-    };
-
+  sendMessage(request: ChatRequest): Observable<ChatResponse> {
     return this.http.post<ChatResponse>(this.chatUrl, request);
   }
 }

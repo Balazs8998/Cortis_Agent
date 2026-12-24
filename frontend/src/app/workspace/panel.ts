@@ -2,50 +2,67 @@ import { Component, ElementRef, HostListener, inject, input, signal } from '@ang
 
 @Component({
   selector: 'app-panel',
+  host: { '[class.docked]': '!floating()' },
   template: ` <section
     [style.left.px]="maximized() ? 0 : x()"
     [style.top.px]="maximized() ? 0 : y()"
     [style.width]="maximized() ? '100%' : width() + 'px'"
     [style.height]="maximized() ? '100%' : height() + 'px'"
     [style.z-index]="layer()"
-    [hidden]="minimized()"
-    (pointerdown)="focus()"
+    [hidden]="floating() && minimized()"
+    (pointerdown)="floating() && focus()"
   >
-    <header (pointerdown)="start($event, 'move')">
-      <span class="grip">⠿</span><strong>{{ title() }}</strong
-      ><span class="tag">{{ tag() }}</span>
-      <nav (pointerdown)="$event.stopPropagation()">
-        <button (click)="minimized.set(true)" [attr.aria-label]="title() + ' minimalizálása'">
-          −
-        </button>
-        <button
-          (click)="maximized.set(!maximized())"
-          [attr.aria-label]="title() + ' nagyítása / visszaállítása'"
-        >
-          □
-        </button>
-      </nav>
-    </header>
+    @if (floating()) {
+      <header (pointerdown)="start($event, 'move')">
+        <span class="grip">⠿</span><strong>{{ title() }}</strong
+        ><span class="tag">{{ tag() }}</span>
+        <nav (pointerdown)="$event.stopPropagation()">
+          <button (click)="minimized.set(true)" [attr.aria-label]="title() + ' minimalizálása'">
+            −
+          </button>
+          <button
+            (click)="maximized.set(!maximized())"
+            [attr.aria-label]="title() + ' nagyítása / visszaállítása'"
+          >
+            □
+          </button>
+        </nav>
+      </header>
+    }
     <div class="body"><ng-content /></div>
-    <button
-      class="resize"
-      (pointerdown)="start($event, 'resize')"
-      (keydown)="resizeKey($event)"
-      aria-label="Panel méretezése; nyílbillentyűkkel is"
-    >
-      ◢
-    </button>
+    @if (floating()) {
+      <button
+        class="resize"
+        (pointerdown)="start($event, 'resize')"
+        (keydown)="resizeKey($event)"
+        aria-label="Panel méretezése; nyílbillentyűkkel is"
+      >
+        ◢
+      </button>
+    }
   </section>`,
   styles: `
     :host {
       display: contents;
     }
+    :host(.docked) {
+      display: block;
+      min-width: 0;
+      min-height: 0;
+    }
+    :host(.docked) section {
+      position: static;
+      width: 100% !important;
+      height: 100% !important;
+      box-shadow: none;
+    }
     section {
+      box-sizing: border-box;
       position: absolute;
       display: flex;
       flex-direction: column;
-      background: #101622;
-      border: 1px solid #303c50;
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 14px;
       box-shadow: 0 24px 70px #0005;
       overflow: hidden;
@@ -61,7 +78,7 @@ import { Component, ElementRef, HostListener, inject, input, signal } from '@ang
       flex-shrink: 0;
       padding: 0 16px;
       border-bottom: 1px solid #293345;
-      background: #151e2c;
+      background: var(--control);
       cursor: grab;
       touch-action: none;
       user-select: none;
@@ -116,25 +133,10 @@ import { Component, ElementRef, HostListener, inject, input, signal } from '@ang
       touch-action: none;
       color: #7590ab;
     }
-    @media (max-width: 760px) {
-      section {
-        position: relative !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        height: 620px !important;
-        margin-bottom: 16px;
-      }
-      header {
-        cursor: default;
-      }
-      .resize {
-        display: none;
-      }
-    }
   `,
 })
 export class Panel {
+  readonly floating = input(true);
   readonly title = input.required<string>();
   readonly tag = input('');
   readonly x = signal(0);

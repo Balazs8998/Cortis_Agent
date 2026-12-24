@@ -33,17 +33,39 @@ describe('OllamaChatService profile contract', () => {
       agentResponseIssues: ['MODEL_OUTPUT_TRUNCATED'],
       llmTelemetry: { complete: true, calls: [{ kind: 'INITIAL', doneReason: 'length' }] },
     };
-    service.sendMessage('conversation', 'question', 'gpt-oss:20b', false).subscribe((value) => {
-      expect(value).toEqual(response);
-    });
+    service
+      .sendMessage({
+        conversationId: 'conversation',
+        message: 'question',
+        provider: 'OLLAMA',
+        model: 'gpt-oss:20b',
+        think: false,
+      })
+      .subscribe((value) => {
+        expect(value).toEqual(response);
+      });
     const request = http.expectOne('/api/agent/chat');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       conversationId: 'conversation',
       message: 'question',
+      provider: 'OLLAMA',
       model: 'gpt-oss:20b',
       think: false,
     });
     request.flush(response);
+  });
+  it('sends the selected OpenAI profile to the same endpoint', () => {
+    const payload = {
+      conversationId: 'session',
+      message: 'hello',
+      provider: 'OPENAI',
+      model: 'gpt-6-luna',
+      think: false,
+    } as const;
+    service.sendMessage(payload).subscribe();
+    const req = http.expectOne({ method: 'POST', url: '/api/agent/chat' });
+    expect(req.request.body).toEqual(payload);
+    req.flush({ message: 'hello' });
   });
 });
