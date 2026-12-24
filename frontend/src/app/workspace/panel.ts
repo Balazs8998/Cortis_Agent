@@ -10,7 +10,7 @@ import { Component, ElementRef, HostListener, inject, input, signal } from '@ang
     [style.height]="maximized() ? '100%' : height() + 'px'"
     [style.z-index]="layer()"
     [hidden]="floating() && minimized()"
-    (pointerdown)="floating() && focus()"
+    (pointerdown)="focus()"
   >
     @if (floating()) {
       <header (pointerdown)="start($event, 'move')">
@@ -157,8 +157,9 @@ export class Panel {
     w: number;
     h: number;
   };
-  focus() {
-    this.layer.set(++Panel.topLayer);
+  focus(): void {
+    // Returning false from an Angular event binding cancels native control interaction.
+    if (this.floating()) this.layer.set(++Panel.topLayer);
   }
   restore() {
     this.minimized.set(false);

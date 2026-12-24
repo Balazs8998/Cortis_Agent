@@ -35,6 +35,24 @@ describe('Chat workspace', () => {
     fixture = TestBed.createComponent(Chat);
     component = fixture.componentInstance;
   });
+  it('allows native pointer actions on chat controls and only raises floating panels', () => {
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    for (const mode of ['split', 'chat', 'float'] as const) {
+      component.show(mode);
+      fixture.detectChanges();
+      const controls = root.querySelectorAll('.profile-fields select, .composer textarea');
+      expect(controls.length).toBe(4);
+      const layer = component.chatPanel.layer();
+      for (const control of controls) {
+        const event = new PointerEvent('pointerdown', { bubbles: true, cancelable: true });
+        control.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+      }
+      if (mode === 'float') expect(component.chatPanel.layer()).toBeGreaterThan(layer);
+      else expect(component.chatPanel.layer()).toBe(layer);
+    }
+  });
   it('sends the existing API contract and records the real response', () => {
     component.draft.set('  24 + 18  ');
     component.sendMessage();
