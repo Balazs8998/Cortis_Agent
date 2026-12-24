@@ -166,7 +166,7 @@ public class AgentService {
                 ? LlmTelemetryStatus.EMPTY_RESPONSE
                 : LlmTelemetryStatus.SUCCESS;
 
-        LlmTelemetryCall call = makeCall(
+        LlmTelemetryCall call = buildLlmCallTelemetry(
                 llmResponse,
                 LlmProviderName.OLLAMA,
                 startedAt,
@@ -212,7 +212,7 @@ public class AgentService {
                 ? LlmTelemetryStatus.EMPTY_RESPONSE
                 : LlmTelemetryStatus.SUCCESS;
 
-        LlmTelemetryCall call = makeCall(
+        LlmTelemetryCall call = buildLlmCallTelemetry(
                 llmResponse,
                 LlmProviderName.OLLAMA,
                 startedAt,
@@ -263,7 +263,7 @@ public class AgentService {
         context.setResponse(llmProvider.sendRequest(llmRequest));
         Instant endeAt = Instant.now();
 
-        LlmTelemetryCall call = makeCall(
+        LlmTelemetryCall call = buildLlmCallTelemetry(
                 context.getResponse(),
                 LlmProviderName.OLLAMA,
                 startedAt,
@@ -284,7 +284,7 @@ public class AgentService {
         return createExecutionResult(reason, context);
     }
 
-    private LlmTelemetryCall makeCall(LlmResponse llmResponse,
+    private LlmTelemetryCall buildLlmCallTelemetry(LlmResponse llmResponse,
                                       LlmProviderName providerName,
                                       Instant startedAt,
                                       Instant endedAt,
@@ -308,11 +308,11 @@ public class AgentService {
                 startedAt,
                 llmResponse.usage().inputTokens(),
                 llmResponse.usage().outputTokens(),
-                llmResponse.timing().promptEvalDurationMs(),
-                llmResponse.timing().generationDurationMs(),
+                llmResponse.timing() == null ? null : llmResponse.timing().promptEvalDurationMs(),
+                llmResponse.timing() == null ? null : llmResponse.timing().generationDurationMs(),
                 localDurationMs,
-                llmResponse.timing().loadDurationMs(),
-                llmResponse.timing().totalDurationMs(),
+                llmResponse.timing() == null ? null : llmResponse.timing().loadDurationMs(),
+                llmResponse.timing() == null ? null : llmResponse.timing().totalDurationMs(),
                 cost
         );
 

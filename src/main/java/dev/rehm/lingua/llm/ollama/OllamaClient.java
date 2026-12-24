@@ -19,7 +19,6 @@ import java.net.SocketTimeoutException;
 
 
 @Component
-@Primary
 public class OllamaClient implements LlmProvider {
 
     private final RestClient client;

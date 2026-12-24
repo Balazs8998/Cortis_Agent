@@ -7,11 +7,14 @@ import dev.rehm.lingua.llm.openai.dto.request.OpenAiRequest;
 import dev.rehm.lingua.llm.openai.dto.response.OpenAiResponse;
 import dev.rehm.lingua.llm.openai.mapper.OpenAiMapper;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
+
+@Primary
 public class OpenAiClient implements LlmProvider {
 
     private final RestClient restClient;
