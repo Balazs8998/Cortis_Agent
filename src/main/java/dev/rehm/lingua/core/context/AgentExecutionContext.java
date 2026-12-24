@@ -17,15 +17,17 @@ public class AgentExecutionContext {
     private final AgentExecutionBudget agentExecutionBudget;
     private final List<ToolExecutionResult> toolResults;
     private LlmResponse response;
+    private final String  provider;
     private final LlmProfiles llmProfiles;
     private final AgentConversationContext conversationContext;
     private final LlmTelemetry llmTelemetry;
 
 
-    public AgentExecutionContext(UUID uuid, LlmMessage message,List<LlmMessage> messagesHistory, AgentExecutionBudget budget,
-                                 LlmProfiles llmProfiles) {
+    public AgentExecutionContext(UUID uuid, LlmMessage message, List<LlmMessage> messagesHistory, AgentExecutionBudget budget,
+                                 LlmProfiles llmProfiles,String provider) {
 
         this.uuid = uuid;
+        this.provider = provider;
         this.conversationContext = new AgentConversationContext(messagesHistory);
         this.conversationContext.addPendingMessage(message);
         this.llmProfiles = llmProfiles;
@@ -34,6 +36,10 @@ public class AgentExecutionContext {
         this.response = null;
         this.llmTelemetry = new LlmTelemetry(false);
 
+    }
+
+    public String getProvider() {
+        return provider;
     }
 
     public List<LlmMessage> getAllMessages() {

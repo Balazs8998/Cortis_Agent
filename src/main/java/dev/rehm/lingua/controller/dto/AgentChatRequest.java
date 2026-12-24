@@ -18,6 +18,7 @@ public record AgentChatRequest(
         )
         String message,
         @NotBlank(message = "Model must not be null, empty, or blank.")
+        String provider,
         String model,
         Boolean think
 ) {

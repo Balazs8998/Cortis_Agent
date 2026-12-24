@@ -14,6 +14,7 @@ import dev.rehm.lingua.core.execution.AgentExecutionResult;
 import dev.rehm.lingua.core.execution.AgentResponseIssue;
 import dev.rehm.lingua.core.execution.AgentTerminationReason;
 import dev.rehm.lingua.core.provider.LlmProvider;
+import dev.rehm.lingua.core.provider.config.LlmProviderName;
 import dev.rehm.lingua.llm.profile.LlmProfileService;
 import dev.rehm.lingua.llm.factory.MessageFactory;
 import dev.rehm.lingua.llm.factory.RequestFactory;
@@ -26,26 +27,28 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class AgentService {
 
-    private final LlmProvider llmProvider;
+    private final Map<LlmProviderName, LlmProvider> providers;
     private final ToolExecutorService toolExecutorService;
     private final ConversationService conversationService;
     private final LlmProfileService llmProfileService;
     private final RequestFactory requestFactory;
 
     public AgentService(
-            LlmProvider llmProvider, ToolExecutorService toolExecutorService,
+            List<LlmProvider> llmProviders, ToolExecutorService toolExecutorService,
             ConversationService conversationService,
             LlmProfileService llmProfileService,
             RequestFactory requestFactory
     ) {
-        this.llmProvider = llmProvider;
+        this.providers = new EnumMap<>(LlmProviderName.class);
+
+        for (LlmProvider provider : llmProviders) {
+            providers.putIfAbsent(provider.getProviderName(), provider);
+        }
         this.toolExecutorService = toolExecutorService;
         this.conversationService = conversationService;
         this.llmProfileService = llmProfileService;
@@ -143,6 +146,7 @@ public class AgentService {
                         request.model(),
                         request.think()
                 )
+                 ,request.provider()
         );
     }
 
@@ -156,7 +160,7 @@ public class AgentService {
         context.getAgentExecutionBudget().decrementRemainingIterations();
 
         Instant startedAt = Instant.now();
-        LlmResponse llmResponse = llmProvider.sendRequest(llmRequest);
+        LlmResponse llmResponse = providers.get(LlmProviderName.valueOf(context.getProvider())).sendRequest(llmRequest);
         Instant endedAt = Instant.now();
 
         boolean emptyResponse = !hasContent(llmResponse)
@@ -197,7 +201,7 @@ public class AgentService {
         ));
 
         Instant startedAt = Instant.now();
-        LlmResponse llmResponse = llmProvider.sendRequest(
+        LlmResponse llmResponse = providers.get(LlmProviderName.valueOf(context.getProvider())).sendRequest(
                 requestFactory.createRequestWithTool(
                         messages,
                         context.getLlmProfiles().agentProfile()
@@ -260,12 +264,12 @@ public class AgentService {
         llmRequest.messages().add(errorMessage);
 
         Instant startedAt = Instant.now();
-        context.setResponse(llmProvider.sendRequest(llmRequest));
+        context.setResponse(providers.get(LlmProviderName.valueOf(context.getProvider())).sendRequest(llmRequest));
         Instant endeAt = Instant.now();
 
         LlmTelemetryCall call = buildLlmCallTelemetry(
                 context.getResponse(),
-                LlmProviderName.OLLAMA,
+                LlmProviderName.valueOf(context.getProvider()),
                 startedAt,
                 endeAt,
                 LlmTelemetryKind.FINALIZATION,

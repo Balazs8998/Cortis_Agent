@@ -1,5 +1,6 @@
 package dev.rehm.lingua.llm.openai;
 
+import dev.rehm.lingua.core.provider.config.LlmProviderName;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.core.provider.LlmProvider;
@@ -12,15 +13,18 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-@Component
-
-@Primary
+@Component("OpenAi")
 public class OpenAiClient implements LlmProvider {
 
     private final RestClient restClient;
 
     public OpenAiClient(@Qualifier("openAiRestClient") RestClient restClient) {
         this.restClient = restClient;
+    }
+
+    @Override
+    public LlmProviderName getProviderName() {
+        return LlmProviderName.OPENAI;
     }
 
     @Override
