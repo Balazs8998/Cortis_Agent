@@ -3,16 +3,18 @@ package dev.rehm.lingua.llm.openai.mapper;
 import dev.rehm.lingua.core.dto.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
+import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
 import dev.rehm.lingua.core.dto.response.LlmUsage;
 import dev.rehm.lingua.llm.openai.dto.request.OpenAiInput;
 import dev.rehm.lingua.llm.openai.dto.request.OpenAiRequest;
-import dev.rehm.lingua.llm.openai.dto.response.OpenAiContent;
-import dev.rehm.lingua.llm.openai.dto.response.OpenAiOutput;
-import dev.rehm.lingua.llm.openai.dto.response.OpenAiResponse;
-import dev.rehm.lingua.llm.openai.dto.response.OpenAiUsage;
+import dev.rehm.lingua.llm.openai.dto.response.*;
+import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolFunctionCall;
+import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolReasoning;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 
 public class OpenAiMapper {
@@ -51,17 +53,36 @@ public class OpenAiMapper {
                  llmMessage.content()
         );
     }
+// TODO: Refactor the OpenAI response mapper to support the new
+// polymorphic JSON deserialization structure.
+// - Create dedicated mapping methods for each OpenAiOutput subtype.
+// - Map message content, function calls, and reasoning separately.
+// - Deserialize function call arguments into Map<String, Object>.
+// - Preserve call IDs for tool result correlation.
+// - Review and adapt the provider-independent LlmMessage structure.
+// - Preserve output ordering and required conversation history.
+// - Update the request mapper to support tool result messages.
+// - Add deserialization and mapper tests.    public static LlmResponse fromOpenAiResponse(OpenAiResponse openAiResponse){
 
-    public static LlmResponse fromOpenAiResponse(OpenAiResponse openAiResponse){
+        List<LlmMessage> messages = new ArrayList<>();
+        List<LlmToolCallResponse> toolCallResponses = new ArrayList<>();
 
-        OpenAiOutput output =  openAiResponse.output().stream()
-                .filter(openAiOutput -> "message".equalsIgnoreCase(openAiOutput.type()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("message output not found"));
-        OpenAiContent messageContent = output.content().stream()
-                .filter(content -> "output_text".equalsIgnoreCase(content.type()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("content output not found"));
+        for (OpenAiOutput output : openAiResponse.output()){
+            if (output instanceof  OpenAiMessage message){
+
+                 messages.add(new LlmMessage(
+                        message.role(),
+                        null,
+                         message.content().stream().map(MessageContent::text).collect(Collectors.joining())
+                ));
+
+            } else if (output instanceof OpenAiToolFunctionCall toolFunctionCall) {
+
+            } else if (output instanceof OpenAiToolReasoning toolReasoning) {
+
+            }
+        }
+
 
         LlmResponse response = new LlmResponse(
                 openAiResponse.id(),
@@ -91,6 +112,12 @@ public class OpenAiMapper {
         );
 
         return response;
+    }
+
+    public static LlmMessage fromOpenaiMessage(OpenAiMessage message){
+        return new LlmMessage(
+
+        )
     }
 
     public static LlmUsage fromOpenaiUsage(OpenAiUsage usage){
