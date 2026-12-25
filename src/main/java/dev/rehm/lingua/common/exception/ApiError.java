@@ -8,6 +8,3 @@ public record ApiError(
         Timestamp timestamp
 ) {
 }
-
-
-

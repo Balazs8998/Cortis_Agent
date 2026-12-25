@@ -1,50 +1,47 @@
 package dev.rehm.lingua.conversation;
-
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
-import org.springframework.stereotype.Component;
+import dev.rehm.lingua.core.dto.LlmMessage;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-@Component
+@Service
 public class ConversationService {
 
-    private final ConversationMemory memory;
+    private final ConversationMemory conversationMemory;
 
 
-    public ConversationService(ConversationMemory memory) {
-        this.memory = memory;
+    public ConversationService(ConversationMemory conversationMemory) {
+        this.conversationMemory = conversationMemory;
     }
 
 
-    public String openNewChat(){
-        ConversationMessage conversationMessage = new ConversationMessage();
-        memory.addNewChat(conversationMessage);
-        return conversationMessage.getUuid().toString();
+    public UUID openNewConversation(){
+        Conversation conversationMessage = new Conversation();
+        conversationMemory.addNewConversation(conversationMessage);
+        return conversationMessage.getUuid();
     }
 
-    public void messageSave(UUID uuid, List<OllamaMessageDto> messageDtoList){
-        memory.addMessageToChat(uuid,messageDtoList);
+    public void savePendingMessages(UUID uuid, List<LlmMessage> messageDtoList){
+        conversationMemory.addMessagesToConversation(uuid,messageDtoList);
     }
 
-    public List<OllamaMessageDto> getMessageList(UUID uuid){
-        return memory.getMessageList(uuid);
+    public List<LlmMessage> getConversationMessages(UUID uuid){
+        return conversationMemory.getMessagesFromConversation(uuid);
     }
 
     public <T> T executeSerialized(
             UUID uuid,
             Supplier<T> action
     ) {
-        return memory
+        return conversationMemory
                 .getConversation(uuid)
                 .executeSerialized(action);
     }
 
-    public void soutMessageList(List<OllamaMessageDto> messageDtos) {
-        for (OllamaMessageDto messageDto : messageDtos) {
-            System.out.println(messageDto);
-        }
-        System.out.println("------------------------------------");
-    }
+
+
 }
+
+

@@ -7,21 +7,21 @@ import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 
-@Configuration
-public class SearxngConfig {
+    @Configuration
+    public class SearxngConfig {
 
-    @Bean
-    public RestClient SearxngRestClient() {
+        @Bean
+        public RestClient searxngRestClient() {
 
-        SimpleClientHttpRequestFactory factory =
-                new SimpleClientHttpRequestFactory();
+            SimpleClientHttpRequestFactory factory =
+                    new SimpleClientHttpRequestFactory();
 
-        factory.setConnectTimeout(Duration.ofSeconds(2));
-        factory.setReadTimeout(Duration.ofMinutes(3));
+            factory.setConnectTimeout(Duration.ofSeconds(2));
+            factory.setReadTimeout(Duration.ofMinutes(3));
 
-        return RestClient.builder()
-                .baseUrl("http://localhost:8888")
-                .requestFactory(factory)
-                .build();
-    }
+            return RestClient.builder()
+                    .baseUrl("http://localhost:8888")
+                    .requestFactory(factory)
+                    .build();
+        }
 }

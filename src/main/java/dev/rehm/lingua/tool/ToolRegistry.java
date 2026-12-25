@@ -1,5 +1,4 @@
 package dev.rehm.lingua.tool;
-
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -14,6 +13,10 @@ public class ToolRegistry {
 
     public ToolRegistry(List<AgentTool> tools) {
         for (AgentTool tool : tools) {
+
+            if (toolregistry.containsKey(tool.definition().name())){
+                throw  new IllegalArgumentException("Tool with name " + tool.definition().name() + " already exists");
+            }
             toolregistry.put(tool.definition().name(), tool);
         }
     }
@@ -24,6 +27,6 @@ public class ToolRegistry {
 
     public Map<String, AgentTool> getToolregistry() {
 
-        return toolregistry;
+        return Map.copyOf( toolregistry );
     }
 }

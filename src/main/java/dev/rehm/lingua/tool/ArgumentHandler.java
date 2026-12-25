@@ -1,11 +1,11 @@
 package dev.rehm.lingua.tool;
 
-import dev.rehm.lingua.tool.schema.ToolRequestFunction;
-import dev.rehm.lingua.tool.schema.ToolRequestParameters;
+import dev.rehm.lingua.tool.schema.LlmToolFunction;
+import dev.rehm.lingua.tool.schema.LlmToolParameters;
+import dev.rehm.lingua.tool.schema.LlmToolProperties;
 import dev.rehm.lingua.common.exception.classes.ArgumentValidationException;
 import dev.rehm.lingua.common.exception.classes.UnexpectedNullValueException;
 import tools.jackson.databind.ObjectMapper;
-import dev.rehm.lingua.tool.schema.ToolRequestProperties;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -14,14 +14,14 @@ import java.util.Map;
 @Component
 public class ArgumentHandler {
 
-    
+
     private final ObjectMapper objectMapper;
 
     public ArgumentHandler(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
-    public <T> T getArgument(ToolRequestFunction toolRequestFunction, String toolName, String argumentName, Object argumentValue, Class<T> targetType) {
+    public <T> T getArgument(LlmToolFunction llmToolFunction, String toolName, String argumentName, Object argumentValue, Class<T> targetType) {
 
         if (argumentValue == null) {
             throw new IllegalArgumentException(
@@ -41,7 +41,7 @@ public class ArgumentHandler {
             throw new IllegalArgumentException("Target type is missing or null. The operation ha been aborted.");
         }
 
-        if (!validateArgument(toolRequestFunction, toolName, argumentName, argumentValue)) {
+        if (!validateArgument(llmToolFunction, toolName, argumentName, argumentValue)) {
             throw new IllegalArgumentException(
                     "The argument does not meet the required conditions. The process has been aborted."
             );
@@ -50,10 +50,10 @@ public class ArgumentHandler {
         return convertArgument(argumentValue, targetType);
     }
 
-    private boolean validateArgument(ToolRequestFunction toolFunction ,String toolName, String argumentName, Object argumentValue) {
+    private boolean validateArgument(LlmToolFunction llmToolFunction, String toolName, String argumentName, Object argumentValue) {
 
 
-        if (toolFunction == null) {
+        if (llmToolFunction == null) {
             throw new UnexpectedNullValueException(
                     "ArgumentHandler",
                     "toolFunction",
@@ -63,7 +63,7 @@ public class ArgumentHandler {
             );
         }
 
-        ToolRequestParameters parameters = toolFunction.parameters();
+        LlmToolParameters parameters = llmToolFunction.parameters();
 
         if (parameters == null) {
             throw new UnexpectedNullValueException(
@@ -75,7 +75,7 @@ public class ArgumentHandler {
             );
         }
 
-        Map<String, ToolRequestProperties> properties = parameters.properties();
+        Map<String, LlmToolProperties> properties = parameters.properties();
 
         if (properties == null) {
             throw new UnexpectedNullValueException(
@@ -87,7 +87,7 @@ public class ArgumentHandler {
             );
         }
 
-        ToolRequestProperties argumentProperty = properties.get(argumentName);
+        LlmToolProperties argumentProperty = properties.get(argumentName);
 
         if (argumentProperty == null) {
             throw new ArgumentValidationException(
@@ -112,14 +112,6 @@ public class ArgumentHandler {
             );
         }
 
-        if (argumentValue == null) {
-            return false;
-        }
-
-        if (expectedType.equalsIgnoreCase("number")) {
-            return argumentValue instanceof Number;
-        }
-
         return switch (expectedType.toLowerCase()) {
             case "number" -> argumentValue instanceof Number;
             case "integer" -> argumentValue instanceof Byte
@@ -132,7 +124,7 @@ public class ArgumentHandler {
             case "array" -> argumentValue instanceof List;
             default -> false;
         };
-        }
+    }
 
 
 

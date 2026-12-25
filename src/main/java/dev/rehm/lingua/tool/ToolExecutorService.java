@@ -1,51 +1,44 @@
 package dev.rehm.lingua.tool;
 
-import dev.rehm.lingua.agent.context.AgentExecutionContext;
-import dev.rehm.lingua.agent.message.MessageFactory;
-import dev.rehm.lingua.llm.ollama.dto.OllamaMessageDto;
-import dev.rehm.lingua.llm.ollama.dto.response.OllamaToolCallResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import dev.rehm.lingua.core.context.AgentExecutionContext;
+import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.tool.execution.*;
 import org.springframework.stereotype.Service;
-import dev.rehm.lingua.tool.ToolExecutionTiming;
 
-import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.*;
 
 @Service
 public class ToolExecutorService {
 
     private final ToolRegistry toolRegistry;
-    private static final Logger log =
-            LoggerFactory.getLogger(ToolExecutorService.class);
 
     public ToolExecutorService(ToolRegistry toolRegistry) {
         this.toolRegistry = toolRegistry;
     }
 
+    public List<ToolExecutionResult> toolCallingProcess(AgentExecutionContext context) {
 
-    public List<ToolExecutionResult> toolCallingProcess(
-            AgentExecutionContext context
-    ) {
-        List<OllamaToolCallResponse> calls =
+        List<ToolExecutionResult> results =
+                new ArrayList<>();
+
+        List<LlmToolCallResponse> calls =
                 context.getResponse().message().toolCalls();
 
-        int approved = context.getAgentExecutionBudget().reserveBudget(calls.size());
-        List<ToolExecutionResult> results = new ArrayList<>();
+        int approved =
+                context.getAgentExecutionBudget().reserveBudget(calls.size());
+
+        ToolExecutionBatch batch =
+                new ToolExecutionBatch(approved);
 
         ExecutorService executor =
                 Executors.newVirtualThreadPerTaskExecutor();
 
         try {
-            ToolExecutionBatch toolExecutionBatch = new ToolExecutionBatch(approved);
-            executeMultiTool(executor, toolExecutionBatch, calls, approved);
+            submitToolCalls(approved, calls, executor, batch);
+
 
             for (int i = 0; i < calls.size(); i++) {
 
@@ -54,248 +47,225 @@ public class ToolExecutorService {
                 if (i < approved) {
                     try {
 
-                        result = executeResult(toolExecutionBatch, i);
+                        result = executeResult(batch, i);
 
                     } catch (TimeoutException e) {
-                        toolExecutionBatch.getFuture(i).cancel(true);
+                        batch.getFuture(i).cancel(true);
+                        Boolean deadlineExceeded = batch.isDeadlineExceeded(i);
 
                         result = createErrorResult(
-                                calls, toolExecutionBatch, i,
+                                calls, batch, i,
                                 ToolExecutionStatus.TIMEOUT,
+                                deadlineExceeded,
                                 "Tool execution timed out"
                         );
 
                     } catch (InterruptedException e) {
-                        toolExecutionBatch.getFutures().forEach(f -> f.cancel(true));
+                        batch.getFutures().forEach(f -> f.cancel(true));
+
                         Thread.currentThread().interrupt();
                         throw new IllegalStateException(
                                 "Tool execution interrupted", e
                         );
 
                     } catch (ExecutionException e) {
+                        Boolean deadlineExceeded = batch.isDeadlineExceeded(i);
                         result = createErrorResult(
-                                calls, toolExecutionBatch, i,
+                                calls, batch, i,
                                 ToolExecutionStatus.FAILED,
+                                deadlineExceeded,
                                 "Tool execution failed"
                         );
                     }
                 } else {
-                    result = createRejectedResult(calls, i);
+                    Boolean deadlineExceeded = null;
+                    result = createRejectedResult(calls,deadlineExceeded, i);
                 }
                 results.add(result);
-                saveToolExecutionMessage(context, result);
+
             }
         } finally {
             executor.shutdownNow();
         }
-
-        return results;
+         return results;
     }
 
-
-    public Object choiceTool(OllamaToolCallResponse toolCall) {
-        String toolName = toolCall.function().name();
-        Map<String, Object> arguments =
-                toolCall.function().arguments();
-
-        AgentTool tool = toolRegistry.getTool(toolName);
-
-        if (tool == null) {
-            throw new IllegalArgumentException(
-                    "Unknown tool: " + toolName
-            );
-        }
-
-        return tool.execute(arguments);
-    }
-
-
-    private ToolExecutionResult executeTool(OllamaToolCallResponse toolCall, int index, Instant executedAt) {
-        long start = System.nanoTime();
-
-        String toolName = "UNKNOWN";
-        Map<String, Object> arguments = null;
-
-        Thread currentThread = Thread.currentThread();
-
-        try {
-
-            toolName = toolCall.function().name();
-
-            arguments =
-                    toolCall.function().arguments() == null
-                            ? Map.of()
-                            : new HashMap<>(toolCall.function().arguments());
-
-
-            log.info(
-                    "TOOL START: {} | thread={} | virtual={}",
-                    toolName,
-                    Thread.currentThread().threadId(),
-                    Thread.currentThread().isVirtual()
-            );
-
-            Object result = choiceTool(toolCall);
-
-            return new ToolExecutionResult(
-                    toolName,
-                    arguments,
-                    result,
-                    ToolExecutionStatus.SUCCESS,
-                    executedAt,
-                    (System.nanoTime() - start) / 1_000_000.0,
-                    currentThread.threadId(),
-                    currentThread.isVirtual(),
-                    index
-
-            );
-
-        } catch (Exception e) {
-
-            log.debug(e.getMessage(), e);
-
-            return new ToolExecutionResult(
-                    toolName,
-                    arguments,
-                    e.getMessage(),
-                    ToolExecutionStatus.FAILED,
-                    executedAt,
-                    (System.nanoTime() - start) / 1_000_000.0,
-                    currentThread.threadId(),
-                    currentThread.isVirtual(),
-                    index
-            );
-        }
-    }
-
-
-    private void executeMultiTool(ExecutorService executor, ToolExecutionBatch toolExecutionBatch,
-                                  List<OllamaToolCallResponse> calls, int approved) {
-
+    private void submitToolCalls(
+            int approved, List<LlmToolCallResponse> calls,
+            ExecutorService executor, ToolExecutionBatch batch
+    ) {
         for (int i = 0; i < approved; i++) {
-            OllamaToolCallResponse call = calls.get(i);
+            LlmToolCallResponse toolCall = calls.get(i);
             int index = i;
 
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-            toolExecutionBatch.setDeadlinesNanos(i, deadline);
+            batch.setDeadlinesNanos(i, deadline);
 
-            toolExecutionBatch.addFuture(
+            batch.addFuture(
                     executor.submit(() -> {
-                        toolExecutionBatch.setToolThread(index, Thread.currentThread());
+                        batch.setToolThread(index, Thread.currentThread());
                         Instant startedAt = Instant.now();
-                        toolExecutionBatch.setToolStartedAt(index, startedAt);
-
+                        batch.setToolStartedAt(index, startedAt);
 
                         try {
-                            return executeTool(call, index, startedAt);
+                            return toolExecute(toolCall, index);
+
                         } finally {
-                            toolExecutionBatch.setFinishedAtNanos(index, System.nanoTime());
+                            batch.setFinishedAtNanos(index, System.nanoTime());
                         }
                     })
             );
+
         }
     }
 
-    private ToolExecutionResult executeResult(ToolExecutionBatch toolExecutionBatch,
-                                              int index) throws TimeoutException, ExecutionException, InterruptedException {
+    private ToolExecutionResult toolExecute(LlmToolCallResponse toolCall, Integer toolCallIndex) {
+        AgentTool tool = toolRegistry.getTool(toolCall.name());
+        Object result;
+        ToolExecutionStatus status;
+        double durationMs = 0.0;
 
-        long remainingNanos =
-                toolExecutionBatch.getDeadlinesNanos(index) - System.nanoTime();
 
+        Instant startedAt = Instant.now();
+        if (tool != null) {
+            long startNanos = System.nanoTime();
+            result = tool.execute(toolCall.arguments());
+            durationMs = (System.nanoTime() - startNanos) / 1_000_000.0;
+            status = ToolExecutionStatus.SUCCESS;
 
-        ToolExecutionResult result = toolExecutionBatch.getFuture(index).get(
-                Math.max(0, remainingNanos),
-                TimeUnit.NANOSECONDS
+        } else {
+            result = "Tool execution failed: No tool named '%s' is registered."
+                    .formatted(toolCall.name());
+            status = ToolExecutionStatus.FAILED;
+        }
+
+        Thread thread = Thread.currentThread();
+        long threadId = thread.threadId();
+        boolean isVirtual = thread.isVirtual();
+
+        ToolExecutionTelemetry telemetry = new ToolExecutionTelemetry(
+                startedAt,
+                durationMs,
+                threadId,
+                isVirtual
         );
 
-        if (toolExecutionBatch.getFinishedAtNanos(index) - toolExecutionBatch.getDeadlinesNanos(index) > 0) {
+        return new ToolExecutionResult(
+                toolCallIndex,
+                toolCall.name(),
+                toolCall.arguments(),
+                result,
+                status,
+                false,
+                telemetry);
+    }
+
+    private ToolExecutionResult executeResult(ToolExecutionBatch batch, int index)
+            throws TimeoutException, ExecutionException, InterruptedException {
+
+        long remainingNanos =
+                batch.getDeadlineNanos(index) - System.nanoTime();
+
+        ToolExecutionResult result = batch.getFuture(index)
+                .get(Math.max(0, remainingNanos),
+                        TimeUnit.NANOSECONDS);
+
+        if (batch.getFinishedAtNanos(index) - batch.getDeadlineNanos(index) > 0) {
             throw new TimeoutException(
                     "Tool completed after deadline"
             );
         }
 
         return result;
-    }
 
-
-    private void saveToolExecutionMessage(AgentExecutionContext context, ToolExecutionResult result) {
-        OllamaMessageDto toolMessage = MessageFactory.createToolMessageDto(result.toolName(), result);
-
-        context.addPendingMessage(toolMessage);
-
-    }
-
-
-    private ToolExecutionResult createSkippedResult(List<OllamaToolCallResponse> calls, int index) {
-        OllamaToolCallResponse call = calls.get(index);
-
-        return new ToolExecutionResult(
-                call.function().name(),
-                call.function().arguments(),
-                "Tool limit reached",
-                ToolExecutionStatus.SKIPPED,
-                Instant.now(),
-                0,
-                null,
-                false,
-                index
-        );
     }
 
     private ToolExecutionResult createRejectedResult(
-            List<OllamaToolCallResponse> calls,
+            List<LlmToolCallResponse> calls,
+            Boolean deadlineExceeded,
             int index
     ) {
-        OllamaToolCallResponse call = calls.get(index);
+        LlmToolCallResponse call = calls.get(index);
 
-        if (call == null || call.function() == null
-                || call.function().name() == null
-                || call.function().name().isBlank()) {
+        if (call == null || call.name() == null
+                || call.name().isBlank()) {
 
-            return createFailedResult(index);
+            return createFailedResult(index,deadlineExceeded);
         }
 
-        return createSkippedResult(calls, index);
+        return createSkippedResult(calls, index,deadlineExceeded);
     }
 
-    private ToolExecutionResult createFailedResult(int index) {
+    private ToolExecutionResult createSkippedResult(List<LlmToolCallResponse> calls, int index, Boolean deadlineExceeded) {
+        LlmToolCallResponse call = calls.get(index);
 
         return new ToolExecutionResult(
-                "UNKNOW",
-                null,
-                "Tool functions not found",
-                ToolExecutionStatus.FAILED,
-                Instant.now(),
-                0,
-                null,
-                false,
-                index
+                index,
+                call.name(),
+                call.arguments(),
+                "Tool limit reached",
+                ToolExecutionStatus.SKIPPED,
+                deadlineExceeded,
+                new ToolExecutionTelemetry(
+                        Instant.now(),
+                        0,
+                        null,
+                        false
+                )
+
         );
     }
 
+    private ToolExecutionResult createFailedResult(int index, Boolean deadlineExceeded) {
+
+        return new ToolExecutionResult(
+                index,
+                "UNKNOWN",
+                null,
+                "Tool functions not found",
+                ToolExecutionStatus.FAILED,
+                deadlineExceeded,
+                new ToolExecutionTelemetry(
+                        Instant.now(),
+                        0,
+                        null,
+                        false
+                )
+        );
+    }
 
     private ToolExecutionResult createErrorResult(
-            List<OllamaToolCallResponse> calls,
+            List<LlmToolCallResponse> calls,
             ToolExecutionBatch batch,
             int index,
             ToolExecutionStatus status,
+            Boolean deadlineExceeded,
             String errorMessage
     ) {
+
+        if (calls.get(index) == null || calls.get(index).name() == null
+                || calls.get(index).name().isBlank()) {
+
+            return createFailedResult(index, deadlineExceeded);
+        }
         ToolExecutionTiming timing =
                 new ToolExecutionTiming(batch, index);
 
         Thread thread = batch.getToolThreads(index);
 
         return new ToolExecutionResult(
-                calls.get(index).function().name(),
-                calls.get(index).function().arguments(),
+                index,
+                calls.get(index).name(),
+                calls.get(index).arguments(),
                 errorMessage,
                 status,
-                timing.getExecutedAt(),
-                timing.getDurationMs(),
-                thread == null ? null : thread.threadId(),
-                thread != null && thread.isVirtual(),
-                index
+                 deadlineExceeded,
+                new ToolExecutionTelemetry(
+                        timing.getStartedAt(),
+                        timing.getDurationMs(),
+                        thread == null ? null : thread.threadId(),
+                        thread != null && thread.isVirtual()
+                )
         );
     }
 

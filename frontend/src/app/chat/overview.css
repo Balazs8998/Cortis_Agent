@@ -1,0 +1,252 @@
+.status-block,
+.termination-reason,
+.diagnostics summary,
+.metrics small,
+.connection,
+.status-block strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.status-block {
+  --signal: #67e1d3;
+  justify-content: space-between;
+  background: linear-gradient(105deg, #17232d, #121d2b 68%, #142434);
+  border: 1px solid #293e50;
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.status-block .section-label {
+  margin-bottom: 5px;
+}
+.status-block strong {
+  font-size: clamp(18px, 4cqw, 24px);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.status-block i {
+  color: var(--signal);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 0 4px #ffffff0a,
+    0 0 13px currentColor;
+  margin: 0 4px;
+}
+.status-block.caution {
+  --signal: #ffca85;
+}
+.status-block.busy {
+  --signal: #aeaeff;
+}
+.wave {
+  width: 38%;
+  max-width: 192px;
+  color: var(--signal);
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.7px;
+  filter: drop-shadow(0 0 6px #60d9ef40);
+}
+.busy .wave path {
+  transform-origin: center;
+  animation: levels 0.65s ease infinite alternate;
+}
+@keyframes levels {
+  from {
+    transform: scaleY(0.21);
+  }
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.metrics > div {
+  padding: 15px 17px;
+  border-radius: 11px;
+  background: #161b27;
+  border: 1px solid var(--line);
+}
+.metrics small {
+  color: #b5bfd5;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.metrics app-icon {
+  color: #acacff;
+}
+.metrics > div:nth-child(2) app-icon {
+  color: #74c6ff;
+}
+.metrics > div:nth-child(3) app-icon {
+  color: #c39bff;
+}
+.metrics > div:nth-child(4) app-icon {
+  color: #70dbdf;
+}
+.metrics strong {
+  display: block;
+  font: 500 24px/1.2 var(--mono);
+  letter-spacing: -0.04em;
+  margin-top: 12px;
+}
+.metrics em,
+.metrics span {
+  font: 12px var(--mono);
+  color: var(--muted);
+  margin-left: 6px;
+}
+.termination-reason {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  padding: 14px 2px 18px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+code {
+  font: 12px var(--mono);
+  color: #c7cfee;
+}
+.connection {
+  margin: 18px 0 24px;
+  align-items: start;
+  gap: 0;
+}
+.connection div {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #c5cfe4;
+  min-width: 82px;
+}
+.connection app-icon {
+  --icon: 44px;
+  padding: 11px;
+  color: #b6baff;
+  border: 1px solid #3c4263;
+  border-radius: 12px;
+  background: #1e2238;
+}
+.connection div:first-child app-icon {
+  color: #8ed2ff;
+  background: #172639;
+  border-color: #263e5c;
+}
+.connection div:last-child app-icon {
+  color: #6bdfda;
+  background: #152a32;
+  border-color: #245058;
+}
+.connection i {
+  flex: 1;
+  position: relative;
+  margin: 22px -8px 0;
+  border-top: 1px dashed #495671;
+}
+.connection i::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -4px;
+  height: 7px;
+  width: 7px;
+  transform: rotate(45deg);
+  border: solid #8594ae;
+  border-width: 1px 1px 0 0;
+}
+.connection.busy i::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan);
+  animation: flow 1.25s linear infinite;
+}
+@keyframes flow {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+.profile-summary {
+  font-size: 13px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.profile-summary div {
+  display: grid;
+  grid-template-columns: minmax(95px, 1fr) 1.7fr;
+  gap: 10px;
+  padding: 5px 0;
+}
+.profile-summary dt {
+  color: var(--muted);
+}
+.profile-summary dd {
+  margin: 0;
+}
+.diagnostics summary {
+  font-weight: 550;
+}
+.diagnostics summary app-icon {
+  color: var(--accent);
+}
+.diagnostics summary span {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+}
+.diagnostics summary::after {
+  content: '›';
+  font: 20px/1 var(--mono);
+  color: var(--muted);
+  transform: rotate(90deg);
+}
+.diagnostics[open] summary::after {
+  transform: rotate(-90deg);
+}
+.diagnostic {
+  padding: 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 0 0 14px;
+}
+@container (min-width:840px) {
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .connection {
+    max-width: 720px;
+  }
+}
+@container (max-width:460px) {
+  .metrics > div {
+    padding: 10px;
+  }
+  .metrics small {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .metrics strong {
+    font-size: 21px;
+  }
+  .connection div {
+    min-width: 70px;
+    font-size: 11px;
+  }
+  .status-block {
+    padding: 13px;
+  }
+}

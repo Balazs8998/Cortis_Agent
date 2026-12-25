@@ -13,7 +13,7 @@ public class AgentEmptyFinalResponseException extends BaseException {
                 functionName,
                 fieldName,
                 content,
-                "Agent finalization failed: Ollama returned an empty final response.",
+                "Agent finalization failed: Llm returned an empty final response.",
                 "AGENT_EMPTY_FINAL_RESPONSE"
         );
     }

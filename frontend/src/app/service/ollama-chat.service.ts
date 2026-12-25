@@ -1,20 +1,24 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import type { TelemetryResponse } from '../chat/telemetry/llm-telemetry';
 
-export type LlmModel = 'qwen3.5:4b' | 'qwen3:8b' | 'gpt-oss:20b';
+export const LUNA_MODEL = 'gpt-6-luna';
+export const OLLAMA_MODELS = ['qwen3.5:4b', 'qwen3:8b', 'gpt-oss:20b'] as const;
+export type OllamaModel = (typeof OLLAMA_MODELS)[number];
+export type LlmModel = OllamaModel | typeof LUNA_MODEL;
+export type LlmProfile =
+  | { provider: 'OLLAMA'; model: OllamaModel; think: boolean }
+  | { provider: 'OPENAI'; model: typeof LUNA_MODEL; think: false };
 
-export interface ChatRequest {
+export type ChatRequest = LlmProfile & {
   conversationId: string;
   message: string;
-  model: LlmModel;
-  think: boolean;
-}
+};
 
-export interface ChatResponse {
+export interface ChatResponse extends TelemetryResponse {
   conversationId?: string;
   agentResponseIssues?: string[] | null;
-  doneReason?: string | null;
   message: string;
   remainingToolCalls: number;
   remainingIterations: number;
@@ -25,21 +29,27 @@ export interface ChatResponse {
   agentTerminationReason: AgentTerminationReason;
 }
 
-export type AgentTerminationReason = 'COMPLETED' | 'ITERATION_LIMIT_REACHED' | 'TOOL_LIMIT_REACHED' | 'FAILED';
+export type AgentTerminationReason =
+  'COMPLETED' | 'ITERATION_LIMIT_REACHED' | 'TOOL_LIMIT_REACHED' | 'FAILED';
 
 export type ToolExecutionStatus =
   'SUCCESS' | 'SUCCES' | 'FAILED' | 'SKIPPED' | 'REJECTED' | 'TIMEOUT';
 
 export interface ToolExecutionResult {
   toolName: string;
-  arguments: Record<string, unknown>;
+  arguments: Record<string, unknown> | null;
   result: unknown;
   status: ToolExecutionStatus;
-  executedAt: string;
+  deadlineExceeded: boolean | null;
+  telemetry: ToolExecutionTelemetry;
+  toolCallIndex: number | null;
+}
+
+export interface ToolExecutionTelemetry {
+  startedAt: string | null;
   durationMs: number;
   startThreadId: number | null;
   startIsVirtual: boolean;
-  toolCallIndex: number | null;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -54,9 +64,9 @@ export function isConversationId(value: string): boolean {
 export class OllamaChatService {
   private readonly http = inject(HttpClient);
 
-  private readonly chatUrl = '/api/ollama/chat';
+  private readonly chatUrl = '/api/agent/chat';
 
-  private readonly conversationUrl = '/api/ollama/conversations';
+  private readonly conversationUrl = '/api/agent/conversations';
 
   createConversation(): Observable<string> {
     return this.http.post(this.conversationUrl, {}, { responseType: 'text' }).pipe(
@@ -72,19 +82,7 @@ export class OllamaChatService {
     );
   }
 
-  sendMessage(
-    conversationId: string,
-    message: string,
-    model: LlmModel = 'qwen3.5:4b',
-    think: boolean = true,
-  ): Observable<ChatResponse> {
-    const request: ChatRequest = {
-      conversationId,
-      message,
-      model,
-      think,
-    };
-
+  sendMessage(request: ChatRequest): Observable<ChatResponse> {
     return this.http.post<ChatResponse>(this.chatUrl, request);
   }
 }

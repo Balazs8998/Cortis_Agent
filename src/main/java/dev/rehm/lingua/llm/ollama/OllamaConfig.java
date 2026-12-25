@@ -13,15 +13,14 @@ public class OllamaConfig {
     @Bean
     public RestClient ollamaRestClient() {
 
-        SimpleClientHttpRequestFactory factory =
-                new SimpleClientHttpRequestFactory();
+        SimpleClientHttpRequestFactory simpleClientHttpRequestFactory = new SimpleClientHttpRequestFactory();
 
-        factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofMinutes(3));
+        simpleClientHttpRequestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        simpleClientHttpRequestFactory.setReadTimeout(Duration.ofMinutes(3));
 
         return RestClient.builder()
                 .baseUrl("http://localhost:11434")
-                .requestFactory(factory)
+                .requestFactory(simpleClientHttpRequestFactory)
                 .build();
     }
 }
