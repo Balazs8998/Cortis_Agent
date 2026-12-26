@@ -9,6 +9,4 @@ public record LlmMessage(
         String content,
         List<LlmToolCallResponse> toolCalls
 )  {
-
-
 }
