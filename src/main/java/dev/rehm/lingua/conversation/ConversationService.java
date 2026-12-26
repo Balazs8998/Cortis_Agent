@@ -1,5 +1,5 @@
 package dev.rehm.lingua.conversation;
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

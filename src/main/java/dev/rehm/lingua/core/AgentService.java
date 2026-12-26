@@ -6,7 +6,7 @@ import dev.rehm.lingua.common.exception.classes.AgentUnexpectedFinalToolCallsExc
 import dev.rehm.lingua.core.context.AgentExecutionContext;
 import dev.rehm.lingua.controller.dto.AgentChatRequest;
 import dev.rehm.lingua.conversation.ConversationService;
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.core.execution.AgentExecutionBudget;
@@ -90,7 +90,7 @@ public class AgentService {
                 return finishAfterLimit(reason, context);
             }
              toolIterationLimit = context.getAgentExecutionBudget().getRemainingToolCall();
-             toolCallsCount= context.getResponse().message().toolCalls().size();
+             toolCallsCount= context.getResponse().toolCalls().size();
 
             List<ToolExecutionResult> results = toolExecutorService.toolCallingProcess(context);
             context.addToolResults(results);

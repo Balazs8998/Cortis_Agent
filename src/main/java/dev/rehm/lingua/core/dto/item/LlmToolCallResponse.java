@@ -1,4 +1,4 @@
-package dev.rehm.lingua.core.dto.response;
+package dev.rehm.lingua.core.dto.item;
 
 import java.util.Map;
 
@@ -11,6 +11,6 @@ public record LlmToolCallResponse(
         String name,
         Map<String, Object> arguments
 
-)  {
+) implements LlmItem {
 
 }

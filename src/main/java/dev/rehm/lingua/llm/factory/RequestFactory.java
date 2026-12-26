@@ -1,6 +1,6 @@
 package dev.rehm.lingua.llm.factory;
 
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmOption;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.request.LlmToolRequest;

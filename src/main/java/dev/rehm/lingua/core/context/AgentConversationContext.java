@@ -1,6 +1,6 @@
 package dev.rehm.lingua.core.context;
 
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 
 import java.util.ArrayList;
 import java.util.List;

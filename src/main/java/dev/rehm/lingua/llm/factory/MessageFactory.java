@@ -1,8 +1,8 @@
 package dev.rehm.lingua.llm.factory;
 
 import dev.rehm.lingua.common.util.JsonMapperUtil;
-import dev.rehm.lingua.core.dto.LlmMessage;
-import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmToolCallResponse;
 import dev.rehm.lingua.llm.Role;
 
 import java.util.List;

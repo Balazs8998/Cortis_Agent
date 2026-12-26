@@ -1,9 +1,9 @@
 package dev.rehm.lingua.llm.openai.mapper;
 
 import dev.rehm.lingua.common.JsonConverter;
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
-import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.core.dto.item.LlmToolCallResponse;
 import dev.rehm.lingua.llm.openai.dto.request.OpenAiInput;
 import dev.rehm.lingua.llm.openai.dto.request.OpenAiRequest;
 import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolCallResponse;

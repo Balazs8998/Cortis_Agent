@@ -1,7 +1,7 @@
 package dev.rehm.lingua.core.context;
 
 import dev.rehm.lingua.core.execution.AgentExecutionBudget;
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.llm.profile.LlmProfiles;
 import dev.rehm.lingua.llm.telemetry.LlmTelemetry;

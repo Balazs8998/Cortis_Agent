@@ -1,7 +1,7 @@
 package dev.rehm.lingua.tool;
 
 import dev.rehm.lingua.core.context.AgentExecutionContext;
-import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.core.dto.item.LlmToolCallResponse;
 import dev.rehm.lingua.tool.execution.*;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +25,7 @@ public class ToolExecutorService {
                 new ArrayList<>();
 
         List<LlmToolCallResponse> calls =
-                context.getResponse().message().toolCalls();
+                context.getResponse().toolCalls();
 
         int approved =
                 context.getAgentExecutionBudget().reserveBudget(calls.size());

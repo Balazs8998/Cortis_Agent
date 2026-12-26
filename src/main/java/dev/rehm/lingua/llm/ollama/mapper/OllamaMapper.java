@@ -1,12 +1,12 @@
 package dev.rehm.lingua.llm.ollama.mapper;
 
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import dev.rehm.lingua.core.dto.request.LlmOption;
 import dev.rehm.lingua.core.dto.request.LlmRequest;
 import dev.rehm.lingua.core.dto.request.LlmToolRequest;
 import dev.rehm.lingua.core.dto.response.LlmResponse;
 import dev.rehm.lingua.core.dto.response.LlmTiming;
-import dev.rehm.lingua.core.dto.response.LlmToolCallResponse;
+import dev.rehm.lingua.core.dto.item.LlmToolCallResponse;
 import dev.rehm.lingua.core.dto.response.LlmUsage;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessage;
 import dev.rehm.lingua.llm.ollama.dto.request.OllamaRequest;
@@ -22,6 +22,7 @@ import dev.rehm.lingua.tool.schema.LlmToolFunction;
 import dev.rehm.lingua.tool.schema.LlmToolParameters;
 import dev.rehm.lingua.tool.schema.LlmToolProperties;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -47,6 +48,7 @@ public class OllamaMapper {
                 null,
                 response.model(),
                 OllamaMapper.fromProviderConversation(response.message()),
+                response.message().toolCalls() == null ? null :  response.message().toolCalls().stream().map(OllamaMapper::fromProviderToolCall).toList(),
                 response.done(),
                 response.doneReason(),
                 new LlmUsage(
@@ -65,12 +67,12 @@ public class OllamaMapper {
         );
     }
 
-    public static OllamaMessage fromLlmConversation(LlmMessage response){
+    public static OllamaMessage fromLlmConversation(LlmMessage llmMessage, List<LlmToolCallResponse> toolCalls){
         return new OllamaMessage(
-                response.role().toLowerCase(),
-                response.toolName(),
-                response.content(),
-                response.toolCalls() == null ? null :  response.toolCalls().stream().map(OllamaMapper::fromLlmToolCall).toList()
+                llmMessage.role().toLowerCase(),
+                llmMessage.toolName(),
+                llmMessage.content(),
+                toolCalls == null ? null : toolCalls.stream().map(OllamaMapper::fromLlmToolCall).collect(Collectors.toList())
         );
     }
 

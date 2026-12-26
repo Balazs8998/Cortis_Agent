@@ -1,7 +1,7 @@
 package dev.rehm.lingua.conversation;
 
 import dev.rehm.lingua.common.exception.classes.ConversationNotFoundException;
-import dev.rehm.lingua.core.dto.LlmMessage;
+import dev.rehm.lingua.core.dto.item.LlmMessage;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
