@@ -2,7 +2,7 @@ package dev.rehm.lingua.llm.openai.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolFunctionCall;
+import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolCallResponse;
 import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolReasoning;
 
 
@@ -15,7 +15,7 @@ import dev.rehm.lingua.llm.openai.dto.response.tool.OpenAiToolReasoning;
 @JsonSubTypes({
         @JsonSubTypes.Type(value = OpenAiMessage.class, name = "message"),
         @JsonSubTypes.Type(value =  OpenAiToolReasoning.class, name = "reasoning"),
-        @JsonSubTypes.Type(value = OpenAiToolFunctionCall.class, name = "function_call"),
+        @JsonSubTypes.Type(value = OpenAiToolCallResponse.class, name = "function_call"),
 })
 public interface OpenAiOutput {
 

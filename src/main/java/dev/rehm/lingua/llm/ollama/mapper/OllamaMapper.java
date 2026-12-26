@@ -94,7 +94,10 @@ public class OllamaMapper {
 
     public static LlmToolCallResponse fromProviderToolCall(OllamaToolCallResponse toolCall){
         return new LlmToolCallResponse(
+                null,
                 toolCall.type(),
+                null,
+                null,
                 toolCall.function().index(),
                 toolCall.function().name(),
                 toolCall.function().arguments()
