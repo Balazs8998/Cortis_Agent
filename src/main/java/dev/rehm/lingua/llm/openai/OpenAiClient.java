@@ -17,9 +17,11 @@ import org.springframework.web.client.RestClient;
 public class OpenAiClient implements LlmProvider {
 
     private final RestClient restClient;
+    private final OpenAiMapper openAiMapper;
 
-    public OpenAiClient(@Qualifier("openAiRestClient") RestClient restClient) {
+    public OpenAiClient(@Qualifier("openAiRestClient") RestClient restClient, OpenAiMapper openAiMapper) {
         this.restClient = restClient;
+        this.openAiMapper = openAiMapper;
     }
 
     @Override
@@ -30,7 +32,7 @@ public class OpenAiClient implements LlmProvider {
     @Override
     public LlmResponse sendRequest(LlmRequest llmRequest) {
 
-        OpenAiRequest request = OpenAiMapper.mapToOpenAiRequest(llmRequest);
+        OpenAiRequest request = openAiMapper.mapToOpenAiRequest(llmRequest);
 
         OpenAiResponse openAiResponse =
                 restClient.post()
@@ -43,7 +45,7 @@ public class OpenAiClient implements LlmProvider {
 
         validateResponse(openAiResponse);
 
-        return OpenAiMapper.fromOpenAiResponse(openAiResponse);
+        return openAiMapper.fromOpenAiResponse(openAiResponse);
 
     }
 

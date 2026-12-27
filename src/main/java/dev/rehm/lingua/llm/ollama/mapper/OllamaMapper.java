@@ -48,7 +48,6 @@ public class OllamaMapper {
                 null,
                 response.model(),
                 OllamaMapper.fromProviderConversation(response.message()),
-                response.message().toolCalls() == null ? null :  response.message().toolCalls().stream().map(OllamaMapper::fromProviderToolCall).toList(),
                 response.done(),
                 response.doneReason(),
                 new LlmUsage(
@@ -67,12 +66,12 @@ public class OllamaMapper {
         );
     }
 
-    public static OllamaMessage fromLlmConversation(LlmMessage llmMessage, List<LlmToolCallResponse> toolCalls){
+    public static OllamaMessage fromLlmConversation(LlmMessage llmMessage){
         return new OllamaMessage(
                 llmMessage.role().toLowerCase(),
                 llmMessage.toolName(),
                 llmMessage.content(),
-                toolCalls == null ? null : toolCalls.stream().map(OllamaMapper::fromLlmToolCall).collect(Collectors.toList())
+                llmMessage.toolCalls() == null ? null : llmMessage.toolCalls().stream().map(OllamaMapper::fromLlmToolCall).collect(Collectors.toList())
         );
     }
 

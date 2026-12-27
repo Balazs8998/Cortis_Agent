@@ -90,7 +90,7 @@ public class AgentService {
                 return finishAfterLimit(reason, context);
             }
              toolIterationLimit = context.getAgentExecutionBudget().getRemainingToolCall();
-             toolCallsCount= context.getResponse().toolCalls().size();
+             toolCallsCount= context.getResponse().message().toolCalls().size();
 
             List<ToolExecutionResult> results = toolExecutorService.toolCallingProcess(context);
             context.addToolResults(results);

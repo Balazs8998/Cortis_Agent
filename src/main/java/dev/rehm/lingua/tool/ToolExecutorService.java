@@ -25,7 +25,7 @@ public class ToolExecutorService {
                 new ArrayList<>();
 
         List<LlmToolCallResponse> calls =
-                context.getResponse().toolCalls();
+                context.getResponse().message().toolCalls();
 
         int approved =
                 context.getAgentExecutionBudget().reserveBudget(calls.size());
