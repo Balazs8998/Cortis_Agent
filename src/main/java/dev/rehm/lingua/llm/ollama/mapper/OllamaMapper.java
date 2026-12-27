@@ -22,6 +22,7 @@ import dev.rehm.lingua.tool.schema.LlmToolFunction;
 import dev.rehm.lingua.tool.schema.LlmToolParameters;
 import dev.rehm.lingua.tool.schema.LlmToolProperties;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -44,10 +45,13 @@ public class OllamaMapper {
     }
 
     public static LlmResponse fromOllamaResponse(OllamaResponse response) {
+
+
         return new LlmResponse(
                 null,
                 response.model(),
-                OllamaMapper.fromProviderConversation(response.message()),
+                //TODO ollamaMessage
+                new ArrayList<>(OllamaMapper.fromProviderConversation(response.message())),
                 response.done(),
                 response.doneReason(),
                 new LlmUsage(
@@ -115,6 +119,8 @@ public class OllamaMapper {
 
     public static LlmMessage fromProviderConversation(OllamaMessage conversation){
         return new LlmMessage(
+                null,
+                "message",
                 conversation.role().toLowerCase(),
                 conversation.toolName(),
                 conversation.content(),
