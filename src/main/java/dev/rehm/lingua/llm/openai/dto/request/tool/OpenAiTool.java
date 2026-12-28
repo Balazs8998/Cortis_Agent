@@ -4,7 +4,7 @@ public record OpenAiTool(
          String type,
          String name,
          String description,
-         OpenAiParameters parameters,
+         OpenAiToolParameters parameters,
          boolean strict
 ) {
 }

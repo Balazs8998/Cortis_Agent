@@ -4,9 +4,9 @@ import dev.rehm.lingua.llm.openai.dto.response.OpenAiOutput;
 
 import java.util.List;
 
-public record OpenAiToolReasoning(
+public record OpenAiReasoning(
         String id,
         String type,
-        List<OpenAiToolSummary> summary
+        List<OpenAiSummary> summary
 )implements OpenAiOutput {
 }

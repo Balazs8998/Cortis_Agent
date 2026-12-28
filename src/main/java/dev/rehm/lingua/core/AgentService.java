@@ -163,6 +163,7 @@ public class AgentService {
         LlmResponse llmResponse = providers.get(LlmProviderName.valueOf(context.getProvider())).sendRequest(llmRequest);
         Instant endedAt = Instant.now();
 
+
         boolean emptyResponse = !hasContent(llmResponse)
                 && !hasToolCalling(llmResponse);
 

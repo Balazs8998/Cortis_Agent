@@ -50,10 +50,11 @@ public class OllamaMapper {
         return new LlmResponse(
                 null,
                 response.model(),
-                //TODO ollamaMessage
-                new ArrayList<>(OllamaMapper.fromProviderConversation(response.message())),
                 response.done(),
                 response.doneReason(),
+                fromProviderConversation(response.message()),
+                null,
+                null,
                 new LlmUsage(
                         response.promptEvalCount(),
                         response.evalCount(),
@@ -119,8 +120,6 @@ public class OllamaMapper {
 
     public static LlmMessage fromProviderConversation(OllamaMessage conversation){
         return new LlmMessage(
-                null,
-                "message",
                 conversation.role().toLowerCase(),
                 conversation.toolName(),
                 conversation.content(),

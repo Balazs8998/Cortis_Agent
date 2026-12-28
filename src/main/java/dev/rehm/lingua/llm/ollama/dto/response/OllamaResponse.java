@@ -1,6 +1,7 @@
 package dev.rehm.lingua.llm.ollama.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.rehm.lingua.core.provider.config.ProviderResponse;
 import dev.rehm.lingua.llm.ollama.dto.OllamaMessage;
 
 public record OllamaResponse(
@@ -21,5 +22,5 @@ public record OllamaResponse(
         Long loadDuration,
         @JsonProperty("total_duration")
         Long totalDuration
-)  {
+)  implements ProviderResponse {
 }
